@@ -2,7 +2,7 @@
 
 ## Intended flow
 
-1. Select English, Hinglish, or Hindi. The voice lists show profiles with the matching language capability.
+1. Select English, Hinglish, or Hindi. Each side lists every available voice of the relevant gender, with language-matched profiles first and other voices clearly grouped.
 2. Choose and audition one male voice in the left card and one female voice in the right card.
 3. Copy the language-specific ChatGPT instruction, provide a topic and duration, and paste the finished script into the editor. A short example can be loaded without starting generation.
 4. Review the server-parsed speaker labels, their left/right voice assignments, estimated duration, and music cues.
@@ -13,7 +13,7 @@
 - `HOST 1` and male-labelled dialogue use the left selected voice. `HOST 2` and female-labelled dialogue use the right selected voice, even if the female turn appears first.
 - The selection overrides any default profile implied by a recognized script label. Ambiguous or missing speaker roles fail validation before a job starts.
 - Left and right describe the two host controls and script roles. The mastered audio is a normal stereo podcast mix with centered dialogue.
-- A script `LANGUAGE:` header must match the language selected in the studio. English mode offers English voices; Hindi and Hinglish modes offer Hindi-capable voices.
+- A script `LANGUAGE:` header must match the language selected in the studio. A voice from another language remains selectable, with a pronunciation warning in the cast card and server preview.
 - The script preview reads input and returns mapping data without creating a conversation or job. Generation resolves the mapping again and persists it with the project.
 
 ## Checks completed

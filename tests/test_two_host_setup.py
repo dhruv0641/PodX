@@ -36,13 +36,16 @@ def test_preview_assigns_by_speaker_role_even_when_female_speaks_first(setup_cli
     chat.active_jobs.pop(generated.json()["episode_id"], None)
 
 
-def test_preview_rejects_incompatible_voices_and_language(setup_client):
+def test_preview_lists_language_mismatch_as_warning_but_rejects_wrong_role(setup_client):
     client, _db = setup_client
     script = "HOST 1: Welcome.\nHOST 2: Hello."
     base = {"message": script, "language": "English", "left_voice_id": "M01", "right_voice_id": "F01"}
     assert client.post("/api/chat/preview", json=base).status_code == 200
     assert client.post("/api/chat/preview", json={**base, "left_voice_id": "F01"}).status_code == 422
-    assert client.post("/api/chat/preview", json={**base, "language": "Hinglish"}).status_code == 422
+    mixed = client.post("/api/chat/preview", json={**base, "language": "Hinglish"})
+    assert mixed.status_code == 200
+    assert len([warning for warning in mixed.json()["warnings"] if "pronunciation" in warning]) == 2
+    assert mixed.json()["speaker_mapping"] == {"HOST 1": "M01", "HOST 2": "F01"}
     assert client.post("/api/chat/preview", json={**base, "message": "LANGUAGE: Hinglish\n" + script}).status_code == 422
 
 

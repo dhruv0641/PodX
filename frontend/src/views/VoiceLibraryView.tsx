@@ -72,8 +72,8 @@ export const VoiceLibraryView: React.FC = () => {
             </span>
           </h2>
           <p className="text-sm text-slate-400 mt-1">
-            Original fictional personas calibrated for deep intellectual discussions, narrative
-            clarity, and emotional expressiveness.
+            These are voice profiles for the installed Kokoro speech model, not separate models.
+            Some profiles share the same underlying voice. Choose language-matched profiles for the clearest pronunciation.
           </p>
         </div>
       </div>

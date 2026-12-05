@@ -16,7 +16,7 @@ On Windows, run `.\scripts\create_desktop_shortcut.ps1` from the project folder 
 
 ## 2. Generating Your First Podcast
 
-1. Navigate to **New Chat Studio** from the left navigation bar. Choose the script language, then select and preview a male voice in the left card and a female voice in the right card. English and Hindi/Hinglish modes show compatible voice choices.
+1. Navigate to **New Chat Studio** from the left navigation bar. Choose the script language, then select and preview a male voice in the left card and a female voice in the right card. All library voices of the relevant gender are listed; voices matched to the script language appear first. A mismatched choice shows a pronunciation warning.
 2. If you need a script, enter its topic and duration, click **Copy prompt**, and use the copied instruction in ChatGPT. Paste its finished script into PodX, upload a `.txt` or `.md` file, or click **Load example** to inspect the format.
 3. **Script Syntax**:
    - Use speaker tags: `HOST 1:` for the left male voice and `HOST 2:` for the right female voice. `MALE (Alex):` and `FEMALE (Emma):` also work; PodX identifies their roles even when the female speaker talks first.

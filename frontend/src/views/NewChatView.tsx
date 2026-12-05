@@ -129,8 +129,8 @@ export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpi
   }, []);
 
   const voicePrefix = language === 'English' ? 'en' : 'hi';
-  const leftVoices = useMemo(() => voices.filter(v => v.gender === 'male' && v.language.toLowerCase().startsWith(voicePrefix)), [voices, voicePrefix]);
-  const rightVoices = useMemo(() => voices.filter(v => v.gender === 'female' && v.language.toLowerCase().startsWith(voicePrefix)), [voices, voicePrefix]);
+  const leftVoices = useMemo(() => voices.filter(v => v.gender === 'male'), [voices]);
+  const rightVoices = useMemo(() => voices.filter(v => v.gender === 'female'), [voices]);
   useEffect(() => {
     if (leftVoices.length && !leftVoices.some(v => v.id === leftVoiceId)) setLeftVoiceId(leftVoices[0].id);
     if (rightVoices.length && !rightVoices.some(v => v.id === rightVoiceId)) setRightVoiceId(rightVoices[0].id);
@@ -139,6 +139,12 @@ export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpi
   const leftVoice = voices.find(v => v.id === leftVoiceId);
   const rightVoice = voices.find(v => v.id === rightVoiceId);
   const prompt = useMemo(() => buildChatGptPrompt(language, topic, minutes), [language, topic, minutes]);
+
+  const changeLanguage = (selected: PodcastLanguage) => {
+    setLanguage(selected);
+    setLeftVoiceId(selected === 'English' ? 'M01' : 'M10');
+    setRightVoiceId(selected === 'English' ? 'F01' : 'F09');
+  };
 
   useEffect(() => {
     if (!script.trim() || !leftVoiceId || !rightVoiceId || !leftVoices.length || !rightVoices.length) {
@@ -269,7 +275,14 @@ export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpi
       <div className="flex gap-2">
         <select id={`${side}-voice`} value={selected} onChange={event => choose(event.target.value)} disabled={!options.length}
           className="min-w-0 flex-1 rounded-xl border border-charcoal-700 bg-charcoal-950 px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/50 disabled:opacity-50">
-          {options.map(option => <option key={option.id} value={option.id}>{option.name} · {option.accent} ({option.id})</option>)}
+          <optgroup label={`Recommended for ${language}`}>
+            {options.filter(option => option.language.toLowerCase().startsWith(voicePrefix)).map(option =>
+              <option key={option.id} value={option.id}>{option.name} · {option.accent} ({option.id})</option>)}
+          </optgroup>
+          <optgroup label="Other voices — review pronunciation">
+            {options.filter(option => !option.language.toLowerCase().startsWith(voicePrefix)).map(option =>
+              <option key={option.id} value={option.id}>{option.name} · {option.accent} ({option.id})</option>)}
+          </optgroup>
         </select>
         <button type="button" onClick={() => playVoice(selected)} disabled={!selected}
           aria-label={`${playingVoiceId === selected ? 'Pause' : 'Preview'} ${side} voice`}
@@ -278,6 +291,8 @@ export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpi
         </button>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-slate-400 min-h-[2.5rem]">{voice?.description || 'Select a voice to hear and assign it.'}</p>
+      {voice && !voice.language.toLowerCase().startsWith(voicePrefix) &&
+        <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-amber-300"><AlertCircle className="w-3.5 h-3.5 shrink-0" />This voice is tuned for {voice.language}; {language} pronunciation may be inaccurate.</p>}
       <div className="mt-3 pt-3 border-t border-charcoal-800 text-xs text-slate-500">
         Script role: <span className="font-mono text-slate-300">{preview?.assignments[side]?.script_label || `HOST ${side === 'left' ? '1' : '2'}`}</span>
       </div>
@@ -302,9 +317,9 @@ export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpi
         <section aria-labelledby="cast-heading" className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div><h2 id="cast-heading" className="text-lg font-semibold text-slate-100">01 / Cast your hosts</h2>
-              <p className="text-sm text-slate-400 mt-1">Host 1 uses the left voice. Host 2 uses the right voice. Both are mixed into the finished podcast.</p></div>
+              <p className="text-sm text-slate-400 mt-1">Host 1 uses the left voice. Host 2 uses the right voice. All library voices are available; language matches are listed first.</p></div>
             <label className="text-xs text-slate-400 flex items-center gap-2">Script language
-              <select value={language} onChange={event => setLanguage(event.target.value as PodcastLanguage)}
+              <select value={language} onChange={event => changeLanguage(event.target.value as PodcastLanguage)}
                 className="rounded-lg border border-charcoal-700 bg-charcoal-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/50">
                 <option>Hinglish</option><option>English</option><option>Hindi</option>
               </select>

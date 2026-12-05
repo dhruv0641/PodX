@@ -60,9 +60,12 @@ def _resolve_two_host_setup(source_script: str, left_voice_id: str, right_voice_
     language_header = re.search(r"^LANGUAGE\s*:\s*(.+)$", source_script, re.I | re.M)
     language = language_header.group(1).strip().lower() if language_header else "english"
     required_prefix = "hi" if language in {"hindi", "hinglish", "hi"} else "en"
+    language_warnings = []
     for side, voice in (("left", left_voice), ("right", right_voice)):
         if not voice.get("language", "").lower().startswith(required_prefix):
-            raise HTTPException(status_code=422, detail=f"The {side} voice does not support the selected {language.title()} mode")
+            language_warnings.append(
+                f"{side.title()} voice {voice['name']} is tuned for {voice.get('language', 'another language')}; "
+                f"pronunciation in {language.title()} may be inaccurate. Listen to a sample before publishing.")
 
     try:
         detected = ScriptParser.parse(source_script)
@@ -87,6 +90,7 @@ def _resolve_two_host_setup(source_script: str, left_voice_id: str, right_voice_
     if set(assignments) != {"left", "right"}:
         raise HTTPException(status_code=422, detail="The script needs one left and one right host")
     parsed = ScriptParser.parse(source_script, speaker_mapping=mapping)
+    parsed.production_warnings.extend(language_warnings)
     voice_by_id = {left_voice["id"]: left_voice, right_voice["id"]: right_voice}
     unknown_numbers = sorted({token for segment in parsed.segments
                               for token in prepare_speech(
