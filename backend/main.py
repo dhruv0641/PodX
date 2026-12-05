@@ -25,7 +25,7 @@ from backend.api.system import router as system_router
 from database.db_manager import db_manager
 from backend.api.chat import active_jobs, run_workflow_job
 
-# Ensure database is seeded with 24 voices
+# Ensure the database is seeded with all bundled voice profiles.
 db_manager.seed_default_voices(str(settings.BASE_DIR / "configs" / "voice_profiles.json"))
 
 @asynccontextmanager

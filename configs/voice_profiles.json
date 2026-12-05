@@ -454,5 +454,33 @@
     "preferred_provider": "kokoro",
     "provider_voice_id": "af_kore",
     "edge_voice_id": "en-US-AvaNeural"
+  },
+  {
+    "id": "M13",
+    "name": "Kiran",
+    "gender": "male",
+    "accent": "Hindi / Indian English",
+    "language": "hi-IN",
+    "description": "Alternate Hindi-capable male voice for Hinglish podcast dialogue.",
+    "tags": ["hindi", "hinglish", "conversational"],
+    "pitch_offset": 0.0,
+    "speed_factor": 1.0,
+    "preferred_provider": "kokoro",
+    "provider_voice_id": "hm_psi",
+    "edge_voice_id": ""
+  },
+  {
+    "id": "F13",
+    "name": "Nisha",
+    "gender": "female",
+    "accent": "Hindi / Indian English",
+    "language": "hi-IN",
+    "description": "Alternate Hindi-capable female voice for Hinglish podcast dialogue.",
+    "tags": ["hindi", "hinglish", "conversational"],
+    "pitch_offset": 0.0,
+    "speed_factor": 1.0,
+    "preferred_provider": "kokoro",
+    "provider_voice_id": "hf_beta",
+    "edge_voice_id": ""
   }
 ]

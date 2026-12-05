@@ -14,6 +14,8 @@
 
 > **Current status (5 December 2026):** The user's Hinglish script rendered locally with the matching Kokoro v1.0 model and two Hindi-capable voices, normalized speech text, 34 dialogue chunks, original intro/transition/outro music and 137.5 speech words per minute. Disk-backed mastering passed a separate 20-minute stress run. Naturalness review, speech verification and fine-tuning are still under development. Earlier sections below describe the intended architecture and contain unverified performance and feature claims. Use [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and [the Hinglish plan](docs/HINGLISH_PODCAST_PLAN.md) for measured results and remaining gates.
 
+The new [two-host setup](docs/TWO_HOST_STUDIO_PLAN.md) lets you select and audition left/right voices, copy a script prompt for ChatGPT, and verify speaker assignments before generating.
+
 ---
 
 ## 🎙️ Executive Summary
@@ -22,7 +24,7 @@
 
 Unlike rudimentary text-to-speech wrappers, PodX delivers an end-to-end digital audio workstation (DAW) and agentic production suite:
 - **Strict Script Intelligence**: Automatically separates spoken dialogue from bracketed stage directions (e.g. `[calm, thoughtful]`, `(laughter)`) and translates pause directives (`[pause: 1.5s]`) into precise acoustic silences without ever reading stage directions aloud.
-- **24 Curated Voice Personas**: 12 Male and 12 Female fictional personas spanning American, British, and Indian English accents, each calibrated for distinct pitch, speed, and timbre.
+- **26 Bundled Voice Profiles**: 13 male and 13 female profiles, including two Hindi-capable voices for each host role. Listen to previews before choosing.
 - **Resumable Multi-Agent Production**: 12 specialized runtime agents coordinate script analysis, casting, directing, synthesis, acoustic continuity, DSP mastering, and automated speech recognition (ASR) quality audits.
 - **Broadcast Mastering Chain**: 80 Hz high-pass rumble filter, dynamic de-essing, dynamic range leveling, -16.0 LUFS loudness normalization, and -1.0 dBTP true-peak brickwall limiting.
 - **Zero-OOM Hardware Safety**: Dynamic resource management optimized for host hardware (NVIDIA RTX 3050 Laptop GPU 4GB VRAM, 16GB RAM) with instant CPU-offload fallback.
@@ -36,7 +38,7 @@ Unlike rudimentary text-to-speech wrappers, PodX delivers an end-to-end digital 
 +-----------------------------------------------------------------------------------+
 |                            PODX STUDIO FRONTEND (Vite / React / TS)               |
 |   - ChatGPT-Style Script Ingestion     - Multi-Track Timeline & WaveSurfer        |
-|   - 24-Voice Interactive Library       - Fine-Tuning Lab & Dataset Manager        |
+|   - Voice Preview Library              - Fine-Tuning Lab & Dataset Manager        |
 |   - Model Manager & Hardware HUD       - Episode History & Multi-Format Exporter  |
 +------------------------------------------+----------------------------------------+
                                            | HTTP REST / Server-Sent Events (SSE)
@@ -83,11 +85,11 @@ Unlike rudimentary text-to-speech wrappers, PodX delivers an end-to-end digital 
 
 ---
 
-## 👥 Voice Persona Library (24 Distinct Profiles)
+## 👥 Voice Persona Library (26 Bundled Profiles)
 
-PodX includes 24 unique, original fictional voice personas with pre-rendered acoustic preview samples:
+PodX includes 26 fictional profiles with locally generated preview samples. Some profiles share a provider voice; judge distinctness by listening.
 
-### Male Voices (M01 – M12)
+### Male Voices (M01 – M13)
 | ID | Name | Accent | Persona Description | Preferred Provider |
 | :--- | :--- | :--- | :--- | :--- |
 | **M01** | Alexander | American | Deep, sophisticated, authoritative, intellectual and composed. | Kokoro / Neural |
@@ -102,8 +104,9 @@ PodX includes 24 unique, original fictional voice personas with pre-rendered aco
 | **M10** | Arjun | Indian English | Clear Indian English, articulate, analytical and professional. | Kokoro / Neural |
 | **M11** | Sebastian | British | Refined, thoughtful and suitable for history and psychology. | Kokoro / Neural |
 | **M12** | Gabriel | American | Relaxed, reflective and emotionally engaging storyteller. | Kokoro / Neural |
+| **M13** | Kiran | Hindi / Indian English | Alternate Hindi-capable male podcast voice. | Kokoro `hm_psi` |
 
-### Female Voices (F01 – F12)
+### Female Voices (F01 – F13)
 | ID | Name | Accent | Persona Description | Preferred Provider |
 | :--- | :--- | :--- | :--- | :--- |
 | **F01** | Sophia | American | Intelligent, elegant, confident and articulate. | Kokoro / Neural |
@@ -118,6 +121,7 @@ PodX includes 24 unique, original fictional voice personas with pre-rendered aco
 | **F10** | Charlotte | British | Elegant, composed and suitable for elite business discussions. | Kokoro / Neural |
 | **F11** | Aurora | American | Cinematic, immersive and excellent for storytelling. | Kokoro / Neural |
 | **F12** | Claire | American | Natural, intelligent and suitable for technical conversations. | Kokoro / Neural |
+| **F13** | Nisha | Hindi / Indian English | Alternate Hindi-capable female podcast voice. | Kokoro `hf_beta` |
 
 ---
 

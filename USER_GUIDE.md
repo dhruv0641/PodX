@@ -16,14 +16,14 @@ On Windows, run `.\scripts\create_desktop_shortcut.ps1` from the project folder 
 
 ## 2. Generating Your First Podcast
 
-1. Navigate to **New Chat Studio** from the left navigation bar.
-2. You can click the **Quick Template** pill (*"The Psychology of Elite Decision Making"*) or paste your custom script.
+1. Navigate to **New Chat Studio** from the left navigation bar. Choose the script language, then select and preview a male voice in the left card and a female voice in the right card. English and Hindi/Hinglish modes show compatible voice choices.
+2. If you need a script, enter its topic and duration, click **Copy prompt**, and use the copied instruction in ChatGPT. Paste its finished script into PodX, upload a `.txt` or `.md` file, or click **Load example** to inspect the format.
 3. **Script Syntax**:
-   - Use speaker tags: `MALE (Alex): Dialogue` and `FEMALE (Emma): Dialogue`. `Male:`, `Female:`, `Host 1:`, `Host 2:` and explicit voice IDs also work.
+   - Use speaker tags: `HOST 1:` for the left male voice and `HOST 2:` for the right female voice. `MALE (Alex):` and `FEMALE (Emma):` also work; PodX identifies their roles even when the female speaker talks first.
    - Add stage directions in brackets: `[calm, thoughtful]`, `[confident]`, `[curious]`. PodX automatically parses these for emotion and pace, and strips them so they are **never spoken aloud**.
    - Add pauses: `[pause: 1.2 seconds]` inline or `[PAUSE - 2 seconds]` on its own line. PodX inserts silence.
    - Music cues such as `[INTRO MUSIC - 3 seconds]`, `[TRANSITION MUSIC - 2 seconds]` and `[OUTRO MUSIC - 5 seconds]` insert short original synthesized motifs. Listen to them before publishing; you can replace them with your own licensed music in the video editor.
-4. Click **Generate Podcast**.
+4. Review **Script check**. It shows the actual script labels assigned to the left and right voices, estimated duration, and music cues. Correct any validation error, then click **Generate Podcast**.
 5. The live progress card will stream real-time telemetry via Server-Sent Events (SSE), showing:
    - Script parsing & direction stripping
    - Voice casting & speaker separation

@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Headphones
 } from 'lucide-react';
-import { PodcastEpisode } from '../types';
+import { PodcastEpisode, VoiceProfile } from '../types';
 import { ViewTab } from '../components/Sidebar';
 
 interface DashboardViewProps {
@@ -20,11 +20,16 @@ interface DashboardViewProps {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectTab, onPlayEpisode }) => {
   const [episodes, setEpisodes] = useState<PodcastEpisode[]>([]);
+  const [voices, setVoices] = useState<VoiceProfile[]>([]);
 
   useEffect(() => {
     fetch('/api/podcasts')
       .then((res) => res.json())
       .then((data) => setEpisodes(data || []))
+      .catch(() => {});
+    fetch('/api/voices')
+      .then((res) => res.json())
+      .then((data) => setVoices(data || []))
       .catch(() => {});
   }, []);
 
@@ -60,7 +65,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectTab, onPla
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-charcoal-800 hover:bg-charcoal-750 text-slate-200 font-medium text-sm transition border border-charcoal-700"
             >
               <Mic2 className="w-4 h-4 text-purple-400" />
-              <span>Explore 24 Voices</span>
+              <span>Explore Voices</span>
             </button>
           </div>
         </div>
@@ -95,8 +100,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectTab, onPla
             <span>Voice Library</span>
             <Mic2 className="w-4 h-4 text-amber-400" />
           </div>
-          <div className="text-2xl font-bold text-white">24 Profiles</div>
-          <div className="text-xs text-slate-400">12 Male • 12 Female</div>
+          <div className="text-2xl font-bold text-white">{voices.length} Profiles</div>
+          <div className="text-xs text-slate-400">{voices.filter(v => v.gender === 'male').length} Male • {voices.filter(v => v.gender === 'female').length} Female</div>
         </div>
 
         <div className="p-5 rounded-xl bg-charcoal-900 border border-charcoal-800 space-y-2">

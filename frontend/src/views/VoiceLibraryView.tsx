@@ -68,7 +68,7 @@ export const VoiceLibraryView: React.FC = () => {
           <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
             <span>Voice Library</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 font-semibold">
-              24 Distinct Profiles
+              {voices.length} Available Profiles
             </span>
           </h2>
           <p className="text-sm text-slate-400 mt-1">

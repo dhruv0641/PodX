@@ -1,6 +1,6 @@
 """
 PodX FastAPI - Voice Library & AI Voice Designer Router
-Serves 24 voice profiles, interactive previews, and natural-language voice design.
+Serves the local voice profiles, interactive previews, and voice design.
 """
 import os
 import json
@@ -40,8 +40,9 @@ def get_voice_preview(voice_id: str):
     if not preview_path.exists():
         # Generate genuine preview sample on demand
         sample_text = (
-            f"Hello, I am {v['name']}. This is a preview of my voice persona for PodX Studio. "
-            f"I specialize in {v.get('description', 'engaging discussions and insightful analysis')}."
+            "नमस्ते! आज हम एक interesting topic पर बात करेंगे. Let's get started."
+            if v.get("language", "").lower().startswith("hi") else
+            "Hello, welcome to PodX Studio. Let's explore an interesting idea together."
         )
         voice_dict = {
             "preferred_provider": v.get("preferred_provider", "kokoro"),
