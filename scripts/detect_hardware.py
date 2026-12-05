@@ -8,6 +8,9 @@ import json
 import platform
 import shutil
 import subprocess
+import psutil
+
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 
 def get_gpu_info():
     gpu_info = {
@@ -22,7 +25,7 @@ def get_gpu_info():
     try:
         smi_out = subprocess.check_output(
             ["nvidia-smi", "--query-gpu=name,memory.total,memory.free,driver_version", "--format=csv,noheader,nounits"],
-            encoding="utf-8", stderr=subprocess.DEVNULL
+            encoding="utf-8", stderr=subprocess.DEVNULL, creationflags=_NO_WINDOW
         ).strip()
         if smi_out:
             lines = smi_out.splitlines()
@@ -36,7 +39,9 @@ def get_gpu_info():
                 gpu_info["backend"] = "CUDA"
                 
                 # Check cuda version
-                nv_full = subprocess.check_output(["nvidia-smi"], encoding="utf-8", stderr=subprocess.DEVNULL)
+                nv_full = subprocess.check_output(
+                    ["nvidia-smi"], encoding="utf-8", stderr=subprocess.DEVNULL,
+                    creationflags=_NO_WINDOW)
                 for line in nv_full.splitlines():
                     if "CUDA Version" in line:
                         for token in line.split():
@@ -48,21 +53,8 @@ def get_gpu_info():
     return gpu_info
 
 def get_system_memory():
-    total_gb = 16.0
-    free_gb = 8.0
-    try:
-        # On Windows, use wmic or powershell for exact memory
-        cmd = ["powershell", "-NoProfile", "-Command", 
-               "$os = Get-CimInstance Win32_OperatingSystem; Write-Output \"$($os.TotalVisibleMemorySize),$($os.FreePhysicalMemory)\""]
-        out = subprocess.check_output(cmd, encoding="utf-8").strip()
-        parts = out.split(",")
-        total_kb = float(parts[0])
-        free_kb = float(parts[1])
-        total_gb = round(total_kb / (1024 * 1024), 2)
-        free_gb = round(free_kb / (1024 * 1024), 2)
-    except Exception:
-        pass
-    return total_gb, free_gb
+    memory = psutil.virtual_memory()
+    return round(memory.total / (1024 ** 3), 2), round(memory.available / (1024 ** 3), 2)
 
 def get_cpu_info():
     name = platform.processor()
@@ -71,7 +63,7 @@ def get_cpu_info():
     try:
         cmd = ["powershell", "-NoProfile", "-Command",
                "$cpu = Get-CimInstance Win32_Processor; Write-Output \"$($cpu.Name),$($cpu.NumberOfCores),$($cpu.NumberOfLogicalProcessors)\""]
-        out = subprocess.check_output(cmd, encoding="utf-8").strip()
+        out = subprocess.check_output(cmd, encoding="utf-8", creationflags=_NO_WINDOW).strip()
         parts = [p.strip() for p in out.split(",")]
         name = parts[0]
         cores_phys = int(parts[1])

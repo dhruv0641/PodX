@@ -21,6 +21,8 @@ import scipy.signal
 import soundfile as sf
 import pyloudnorm as pyln
 
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+
 class AudioMasterer:
     """
     DSP Audio Mastering Engine for professional podcasts.
@@ -179,7 +181,8 @@ class AudioMasterer:
             command = ["ffmpeg", "-hide_banner", "-y", "-i", source,
                        "-af", f"loudnorm=I={target_lufs}:TP={true_peak_limit}:LRA=7:print_format=json",
                        "-ar", "48000", "-ac", "2", "-c:a", "pcm_f32le", output]
-            result = subprocess.run(command, capture_output=True, text=True, check=True)
+            result = subprocess.run(command, capture_output=True, text=True, check=True,
+                                    creationflags=_NO_WINDOW)
             reports = re.findall(r'\{\s*"input_i"[\s\S]*?\}', result.stderr)
             if not reports:
                 raise RuntimeError("FFmpeg did not return loudness measurements")
@@ -202,7 +205,7 @@ class AudioMasterer:
             ["ffmpeg", "-hide_banner", "-y", "-i", source_path,
              "-af", filter_chain, "-ar", "48000", "-ac", "2",
              "-c:a", "pcm_s24le", wav_path],
-            capture_output=True, text=True, check=True,
+            capture_output=True, text=True, check=True, creationflags=_NO_WINDOW,
         )
         reports = re.findall(r'\{\s*"input_i"[\s\S]*?\}', result.stderr)
         if not reports:
@@ -210,9 +213,10 @@ class AudioMasterer:
         report = json.loads(reports[-1])
         subprocess.run(["ffmpeg", "-hide_banner", "-y", "-i", wav_path,
                         "-c:a", "libmp3lame", "-b:a", "320k", mp3_path],
-                       capture_output=True, check=True)
+                       capture_output=True, check=True, creationflags=_NO_WINDOW)
         subprocess.run(["ffmpeg", "-hide_banner", "-y", "-i", wav_path,
-                        "-c:a", "flac", flac_path], capture_output=True, check=True)
+                        "-c:a", "flac", flac_path], capture_output=True, check=True,
+                       creationflags=_NO_WINDOW)
         sidecars = AudioMasterer._write_sidecars(base_output_path, segments_metadata)
         return {"wav": wav_path, "mp3": mp3_path, "flac": flac_path,
                 "integrated_lufs": float(report["output_i"]),
@@ -274,7 +278,8 @@ class AudioMasterer:
                 "-codec:a", "libmp3lame", "-b:a", "320k",
                 "-ar", "48000", mp3_path
             ]
-            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           check=True, creationflags=_NO_WINDOW)
             results["mp3"] = mp3_path
         except Exception as exc:
             raise RuntimeError("MP3 export failed") from exc

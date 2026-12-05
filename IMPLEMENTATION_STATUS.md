@@ -17,7 +17,8 @@ Updated 5 December 2026. See [the Hinglish engineering plan](docs/HINGLISH_PODCA
 | Advanced models | Qwen provider is a placeholder; Indic Parler and Chatterbox have not been integrated or benchmarked locally |
 | Offline fallback | Online Edge TTS removed from the active production manager; complete application offline acceptance test pending |
 | Frontend | The new episode screen has side-by-side left/right voice selection, audition buttons, a copyable language-specific ChatGPT script instruction, and server-verified speaker mapping. Studio turn editing and QA flags remain available. Desktop and narrow-window browser checks passed; full browser generation was not repeated. |
-| Tests | 29 Python tests passed in the pinned `.venv`; frontend production build passed; one nonfatal warning |
+| Tests | 30 Python tests passed in the pinned `.venv`; frontend production build passed; one nonfatal warning |
+| Background windows | Live RAM polling now uses `psutil`; the Windows GPU and FFmpeg helper processes use `CREATE_NO_WINDOW`. The hidden desktop server was restarted and its hardware endpoint and FFmpeg export path passed smoke checks. |
 
 Six local audition clips for Romanized Hindi, Devanagari and technical Hinglish are stored under `storage/previews/hinglish_benchmark/`. Rendering each 5–7-second clip took 1.3–1.9 seconds after model load (real-time factor 0.25–0.29); process RSS peaked at about 641 MB. These are short technical measurements, not naturalness ratings or 30-minute throughput evidence.
 
