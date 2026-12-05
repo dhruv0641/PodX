@@ -23,7 +23,7 @@ def create_dataset(
     name: str = Form(...),
     speaker_name: str = Form(...),
     description: str = Form(""),
-    consent_confirmed: bool = Form(True)
+    consent_confirmed: bool = Form(False)
 ):
     if not consent_confirmed:
         raise HTTPException(status_code=400, detail="Voice consent confirmation is mandatory.")
@@ -43,14 +43,6 @@ def launch_training_job(req: LaunchJobRequest):
     ds = db_manager.get_dataset(req.dataset_id)
     if not ds:
         raise HTTPException(status_code=404, detail="Dataset not found")
-
-    job = db_manager.create_finetuning_job(
-        dataset_id=req.dataset_id,
-        base_model=req.base_model or "qwen3-tts-0.6b",
-        total_epochs=req.total_epochs or 5
-    )
-    
-    # Simulate first epoch training checkpoint initialization
-    db_manager.update_finetuning_progress(job["id"], epoch=1, loss=1.452, progress=20.0)
-
-    return db_manager.get_finetuning_job(job["id"])
+    if not ds["consent_confirmed"]:
+        raise HTTPException(status_code=400, detail="Dataset has no recorded voice consent")
+    raise HTTPException(status_code=501, detail="Local model fine-tuning is not implemented yet. No training job was started.")

@@ -1,5 +1,7 @@
 # PodX Hardware Discovery & Capability Profile
 
+> **Current status (5 December 2026):** The hardware inventory is historical. Qwen/MOSS training and memory statements below are unverified hypotheses. A six-clip Kokoro Hinglish audition used up to about 641 MB of process RAM; see [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
 **Autonomous System Hardware Audit Report**  
 *Generated on: 2026-11-24*
 

@@ -22,6 +22,7 @@ export const FineTuningLabView: React.FC = () => {
   const [baseModel, setBaseModel] = useState('qwen3-tts-0.6b');
   const [epochs, setEpochs] = useState(5);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [trainingMessage, setTrainingMessage] = useState('Local fine-tuning is in development; the current application cannot train a model.');
 
   useEffect(() => {
     fetch('/api/finetuning/datasets')
@@ -76,8 +77,11 @@ export const FineTuningLabView: React.FC = () => {
       if (res.ok) {
         const newJob = await res.json();
         setJobs((prev) => [newJob, ...prev]);
+      } else {
+        const failure = await res.json();
+        setTrainingMessage(failure.detail || 'Training could not be started.');
       }
-    } catch (e) {}
+    } catch (e) { setTrainingMessage('Training service is unavailable.'); }
   };
 
   return (
@@ -87,9 +91,9 @@ export const FineTuningLabView: React.FC = () => {
           <Layers className="w-6 h-6 text-purple-400" />
           <span>Speech Model Fine-Tuning Lab</span>
         </h2>
+        <p role="status" className="text-sm text-amber-300 mt-2">{trainingMessage}</p>
         <p className="text-sm text-slate-400 mt-1">
-          Train custom single-speaker LoRA adapters with VRAM-aware gradient checkpointing.
-          Enforces strict consent provenance and audio quality filtering.
+          Dataset records can be created here. Audio upload, filtering, and training are not yet available.
         </p>
       </div>
 
@@ -98,7 +102,7 @@ export const FineTuningLabView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-charcoal-900 border border-charcoal-800 space-y-4">
           <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
             <Upload className="w-4 h-4 text-purple-400" />
-            <span>Dataset Ingestion & Provenance</span>
+            <span>Dataset Records</span>
           </h3>
 
           <div className="space-y-3">
@@ -144,7 +148,7 @@ export const FineTuningLabView: React.FC = () => {
               disabled={isSubmitting || !datasetName || !speakerName || !consentConfirmed}
               className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white font-medium text-xs transition"
             >
-              Register Training Dataset
+              Register Dataset Record
             </button>
           </div>
         </div>
@@ -201,11 +205,11 @@ export const FineTuningLabView: React.FC = () => {
 
             <button
               onClick={handleLaunchJob}
-              disabled={!selectedDatasetId}
-              className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white font-medium text-xs transition flex items-center justify-center gap-2"
+              disabled
+              className="w-full py-2.5 rounded-xl bg-charcoal-800 text-slate-400 cursor-not-allowed font-medium text-xs transition flex items-center justify-center gap-2"
             >
               <Play className="w-4 h-4 ml-0.5" />
-              <span>Start Training Job</span>
+              <span>Training unavailable</span>
             </button>
           </div>
         </div>

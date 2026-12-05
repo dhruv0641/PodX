@@ -3,7 +3,7 @@
 <div align="center">
 
 ![PodX Banner](https://img.shields.io/badge/PodX-AI%20Podcast%20Studio-8b5cf6?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Production%20Ready-10b981?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-In%20Development-f59e0b?style=for-the-badge)
 ![Audio Standard](https://img.shields.io/badge/Standard-EBU%20R128%20(-16%20LUFS)-06b6d4?style=for-the-badge)
 ![Local Operation](https://img.shields.io/badge/Operation-100%25%20Offline%20Local-f59e0b?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-Apache%202.0%20%2F%20MIT-3b82f6?style=for-the-badge)
@@ -11,6 +11,8 @@
 **Autonomous local AI podcast generation platform transforming user-provided scripts into broadcast-grade, natural, multi-speaker conversational audio.**
 
 </div>
+
+> **Current status (5 December 2026):** The user's Hinglish script rendered locally with the matching Kokoro v1.0 model and two Hindi-capable voices, normalized speech text, 34 dialogue chunks, original intro/transition/outro music and 137.5 speech words per minute. Disk-backed mastering passed a separate 20-minute stress run. Naturalness review, speech verification and fine-tuning are still under development. Earlier sections below describe the intended architecture and contain unverified performance and feature claims. Use [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and [the Hinglish plan](docs/HINGLISH_PODCAST_PLAN.md) for measured results and remaining gates.
 
 ---
 
@@ -129,14 +131,30 @@ PodX includes 24 unique, original fictional voice personas with pre-rendered aco
 
 ### Launching on Windows (PowerShell)
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\scripts\install_kokoro_model.ps1
+npm --prefix frontend install
+npm --prefix frontend run build
 .\scripts\run_podx.ps1
 ```
 
+To add a desktop shortcut that opens PodX without a terminal window, run
+`.\scripts\create_desktop_shortcut.ps1` from the project folder after creating
+the virtual environment. The shortcut uses `pythonw.exe` and the PodX icon.
+`PodX_Studio.bat` remains available when you want to see startup diagnostics.
+
 ### Launching on Linux / macOS (Bash)
 ```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+npm --prefix frontend install
+npm --prefix frontend run build
 chmod +x scripts/run_podx.sh
 ./scripts/run_podx.sh
 ```
+
+Model download is a one-time provisioning step. Speech generation then runs locally with no online fallback. The PowerShell installer verifies SHA-256 hashes published with the [official Kokoro ONNX release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1).
 
 Once started, open your web browser at:
 👉 **`http://127.0.0.1:8001`**

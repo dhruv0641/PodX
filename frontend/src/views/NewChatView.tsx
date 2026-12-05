@@ -21,6 +21,7 @@ interface NewChatViewProps {
 export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpisode }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputScript, setInputScript] = useState('');
+  const [language, setLanguage] = useState('Hinglish');
   const [isLoading, setIsLoading] = useState(false);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [jobProgress, setJobProgress] = useState<any>(null);
@@ -112,9 +113,12 @@ M01 [authoritative, reflective]: Exactly. When you master your cognitive biases,
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text })
+        body: JSON.stringify({ message: text, generate: true, language })
       });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || 'Script could not be submitted');
+      }
 
       const assistantMsg: ChatMessage = {
         id: String(Date.now() + 1),
@@ -131,6 +135,11 @@ M01 [authoritative, reflective]: Exactly. When you master your cognitive biases,
         setIsLoading(false);
       }
     } catch (e) {
+      setMessages((prev) => [...prev, {
+        id: String(Date.now() + 2), conversation_id: 'default', role: 'assistant',
+        content: `Script error: ${e instanceof Error ? e.message : 'Unable to submit script'}`,
+        created_at: Date.now()
+      }]);
       setIsLoading(false);
     }
   };
@@ -138,6 +147,13 @@ M01 [authoritative, reflective]: Exactly. When you master your cognitive biases,
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 1_000_000) {
+      setMessages((prev) => [...prev, {
+        id: String(Date.now()), conversation_id: 'default', role: 'assistant',
+        content: 'Script file must be under 1 MB.', created_at: Date.now()
+      }]);
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -201,6 +217,7 @@ M01 [authoritative, reflective]: Exactly. When you master your cognitive biases,
                 Segments: {jobProgress.rendered_segments || 0} / {jobProgress.total_segments || 0}
               </span>
               <span>Status: {jobProgress.status}</span>
+              {jobProgress.status === 'completed' && <span>QA: {jobProgress.qa_status || 'unverified'}</span>}
             </div>
 
             {jobProgress.status === 'completed' && (
@@ -248,7 +265,16 @@ M01 [authoritative, reflective]: Exactly. When you master your cognitive biases,
               <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-charcoal-800 cursor-pointer transition">
                 <Upload className="w-3.5 h-3.5" />
                 <span>Upload Script (.txt, .md)</span>
-                <input type="file" accept=".txt,.md,.json" onChange={handleFileUpload} className="hidden" />
+                <input type="file" accept=".txt,.md" onChange={handleFileUpload} className="hidden" />
+              </label>
+
+              <label className="text-xs text-slate-300 flex items-center gap-2">
+                Language
+                <select value={language} onChange={(e) => setLanguage(e.target.value)} className="bg-charcoal-800 rounded px-2 py-1 text-slate-100">
+                  <option value="Hinglish">Hinglish</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="English">English</option>
+                </select>
               </label>
 
               <button

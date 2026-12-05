@@ -29,7 +29,7 @@ export const SettingsView: React.FC = () => {
           <span>System & Audio Production Settings</span>
         </h2>
         <p className="text-sm text-slate-400 mt-1">
-          Configure mastering standards, DSP signal chains, sample rates, and storage paths.
+          Current audio targets are fixed in the local server. Editable preferences are under development.
         </p>
       </div>
 
@@ -105,18 +105,19 @@ export const SettingsView: React.FC = () => {
           {saved ? (
             <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium">
               <CheckCircle2 className="w-4 h-4" />
-              <span>Settings saved to SQLite database.</span>
+              <span>These values are a local preview only.</span>
             </span>
           ) : (
-            <span className="text-xs text-slate-500">Settings persist across restarts.</span>
+            <span className="text-xs text-amber-300">Changes here are not applied to generation yet.</span>
           )}
 
           <button
             onClick={handleSave}
-            className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium text-xs transition"
+            disabled
+            className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-charcoal-800 text-slate-400 font-medium text-xs cursor-not-allowed"
           >
             <Save className="w-4 h-4" />
-            <span>Save Preferences</span>
+            <span>Saving unavailable</span>
           </button>
         </div>
       </div>

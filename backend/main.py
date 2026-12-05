@@ -4,6 +4,8 @@ FastAPI server, CORS middleware, API routers, static audio assets, and SPA front
 """
 import os
 import sys
+import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 # Ensure project root is always on sys.path
@@ -21,20 +23,34 @@ from backend.api.voices import router as voices_router
 from backend.api.finetuning import router as finetuning_router
 from backend.api.system import router as system_router
 from database.db_manager import db_manager
+from backend.api.chat import active_jobs, run_workflow_job
 
 # Ensure database is seeded with 24 voices
 db_manager.seed_default_voices(str(settings.BASE_DIR / "configs" / "voice_profiles.json"))
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    restarted = []
+    for episode in db_manager.get_all_episodes():
+        if episode["status"] in {"pending", "generating"} and episode["id"] not in active_jobs:
+            active_jobs[episode["id"]] = "queued"
+            restarted.append(asyncio.create_task(asyncio.to_thread(run_workflow_job, episode["id"])))
+    yield
+    for task in restarted:
+        if not task.done():
+            task.cancel()
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="Autonomous Local AI Podcast Studio"
+    description="Autonomous Local AI Podcast Studio",
+    lifespan=lifespan
 )
 
 # Enable CORS for local Vite dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8001"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -67,8 +83,8 @@ if dist_dir.exists():
 
     @app.get("/{full_path:path}")
     def serve_spa(full_path: str):
-        file_path = dist_dir / full_path
-        if file_path.exists() and file_path.is_file():
+        file_path = (dist_dir / full_path).resolve()
+        if file_path.is_relative_to(dist_dir.resolve()) and file_path.exists() and file_path.is_file():
             return FileResponse(str(file_path))
         return FileResponse(str(dist_dir / "index.html"))
 

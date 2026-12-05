@@ -87,11 +87,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onSelectTab, onPlayEpi
                       <span>{ep.rendered_segments || ep.total_segments} turns</span>
                       <span>•</span>
                       <span className="text-purple-300">
-                        {ep.integrated_lufs ? `${ep.integrated_lufs.toFixed(1)} LUFS` : '-16 LUFS'}
+                        {ep.integrated_lufs != null ? `${ep.integrated_lufs.toFixed(1)} LUFS` : 'LUFS unmeasured'}
                       </span>
                       <span>•</span>
                       <span className="text-cyan-300">
-                        {ep.true_peak_dbtp ? `${ep.true_peak_dbtp.toFixed(1)} dBTP` : '-1.0 dBTP'}
+                        {ep.true_peak_dbtp != null ? `${ep.true_peak_dbtp.toFixed(1)} dBTP` : 'peak unmeasured'}
                       </span>
                     </div>
                   </div>

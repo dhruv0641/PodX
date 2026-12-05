@@ -35,7 +35,7 @@ export const ModelManagerView: React.FC = () => {
           <span>Model Manager & Hardware Allocation</span>
         </h2>
         <p className="text-sm text-slate-400 mt-1">
-          Inspect installed neural audio engines, memory footprints, and execution safety guards.
+          Inspect installed model files and current system memory.
         </p>
       </div>
 
@@ -89,13 +89,14 @@ export const ModelManagerView: React.FC = () => {
                   <span className="text-xs px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 font-semibold">
                     {m.family}
                   </span>
-                  <span className="text-xs text-emerald-400 font-medium flex items-center gap-1">
+                  <span className={`text-xs font-medium flex items-center gap-1 ${m.installed ? 'text-emerald-400' : 'text-amber-300'}`}>
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Active</span>
+                    <span>{m.installed ? 'Installed' : 'Unavailable'}</span>
                   </span>
                 </div>
 
                 <h4 className="text-base font-bold text-white">{m.name}</h4>
+                {m.reason && <p className="text-xs text-amber-300">{m.reason}</p>}
                 <div className="text-xs text-slate-400 font-mono space-y-1">
                   <div>VRAM Footprint: ~{m.vram_requirement_mb} MB</div>
                   <div>Cache Size: {m.size_mb > 0 ? `${m.size_mb} MB` : 'Dynamic'}</div>

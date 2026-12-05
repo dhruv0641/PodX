@@ -174,9 +174,9 @@
     "id": "M10",
     "name": "Arjun",
     "gender": "male",
-    "accent": "Indian English",
-    "language": "en-IN",
-    "description": "Clear Indian English, articulate, analytical and professional.",
+    "accent": "Hindi / Indian English",
+    "language": "hi-IN",
+    "description": "Hindi-capable male host for Hinglish scripts; pronunciation requires review.",
     "tags": [
       "indian-english",
       "analytical",
@@ -186,7 +186,7 @@
     "pitch_offset": 0.0,
     "speed_factor": 1.0,
     "preferred_provider": "kokoro",
-    "provider_voice_id": "am_adam",
+    "provider_voice_id": "hm_omega",
     "edge_voice_id": "en-IN-PrabhatNeural"
   },
   {
@@ -383,9 +383,9 @@
     "id": "F09",
     "name": "Maya",
     "gender": "female",
-    "accent": "Indian English",
-    "language": "en-IN",
-    "description": "Professional Indian English with natural articulation.",
+    "accent": "Hindi / Indian English",
+    "language": "hi-IN",
+    "description": "Hindi-capable female host for Hinglish scripts; pronunciation requires review.",
     "tags": [
       "indian-english",
       "professional",
@@ -395,7 +395,7 @@
     "pitch_offset": 0.0,
     "speed_factor": 1.0,
     "preferred_provider": "kokoro",
-    "provider_voice_id": "af_bella",
+    "provider_voice_id": "hf_alpha",
     "edge_voice_id": "en-IN-NeerjaNeural"
   },
   {

@@ -39,16 +39,21 @@ def get_live_hardware_status():
 
 @router.get("/models")
 def get_installed_models():
-    kokoro_onnx = settings.MODELS_DIR / "kokoro" / "kokoro-v0_19.onnx"
-    kokoro_voices = settings.MODELS_DIR / "kokoro" / "voices.json"
+    model_dir = settings.MODELS_DIR / "kokoro"
+    kokoro_onnx = model_dir / "kokoro-v1.0.onnx"
+    kokoro_voices = model_dir / "voices-v1.0.bin"
+    matched = kokoro_onnx.exists() and kokoro_voices.exists()
+    installed = matched
 
     return [
         {
             "id": "kokoro-82m",
             "name": "Kokoro-82M (Studio Production)",
             "family": "Kokoro",
-            "installed": kokoro_onnx.exists() and kokoro_voices.exists(),
-            "size_mb": round((kokoro_onnx.stat().st_size + kokoro_voices.stat().st_size) / (1024*1024), 1) if kokoro_onnx.exists() else 0,
+            "installed": installed,
+            "model_file": kokoro_onnx.name if installed else None,
+            "matched_model_and_voices": matched,
+            "size_mb": round((kokoro_onnx.stat().st_size + kokoro_voices.stat().st_size) / (1024*1024), 1) if installed else 0,
             "vram_requirement_mb": 300,
             "recommended_modes": ["Fast Preview", "Balanced Quality", "Studio Quality"]
         },
@@ -56,18 +61,20 @@ def get_installed_models():
             "id": "edge-neural",
             "name": "Neural Broadcast Engine",
             "family": "Neural Multi-Accent",
-            "installed": True,
+            "installed": False,
             "size_mb": 0,
             "vram_requirement_mb": 0,
-            "recommended_modes": ["Balanced Quality", "Studio Quality"]
+            "recommended_modes": [],
+            "reason": "Online service; unavailable in local-only production"
         },
         {
             "id": "qwen3-tts-0.6b",
             "name": "Qwen3-TTS 0.6B CustomVoice",
             "family": "Qwen3-TTS",
-            "installed": True,
-            "size_mb": 1200,
+            "installed": False,
+            "size_mb": 0,
             "vram_requirement_mb": 1600,
-            "recommended_modes": ["Studio Quality", "Extreme Quality"]
+            "recommended_modes": [],
+            "reason": "Provider is a placeholder; model weights and runtime are absent"
         }
     ]

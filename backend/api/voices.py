@@ -3,6 +3,7 @@ PodX FastAPI - Voice Library & AI Voice Designer Router
 Serves 24 voice profiles, interactive previews, and natural-language voice design.
 """
 import os
+import json
 from typing import Dict, Any, Optional
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
@@ -35,7 +36,7 @@ def get_voice_preview(voice_id: str):
     if not v:
         raise HTTPException(status_code=404, detail="Voice not found")
 
-    preview_path = settings.PREVIEWS_DIR / f"preview_{voice_id}.wav"
+    preview_path = settings.PREVIEWS_DIR / f"preview_{voice_id}_{v['provider_voice_id']}.wav"
     if not preview_path.exists():
         # Generate genuine preview sample on demand
         sample_text = (
@@ -68,7 +69,7 @@ class VoiceDesignRequest(BaseModel):
 @router.post("/design")
 def design_new_voice(req: VoiceDesignRequest):
     """
-    Creates an original voice profile from natural-language acoustic descriptions.
+    Creates a profile based on an installed Kokoro preset and a speaking-rate adjustment.
     """
     import uuid, time
     new_id = f"custom_{str(uuid.uuid4())[:8]}"
@@ -88,6 +89,8 @@ def design_new_voice(req: VoiceDesignRequest):
     elif "slow" in prompt_lower or "deliberate" in prompt_lower or "calm" in prompt_lower:
         speed -= 0.06
 
+    if req.gender.lower() not in {"male", "female"}:
+        raise HTTPException(status_code=422, detail="Choose male or female")
     tags = ["custom", req.gender.lower(), req.accent.lower()]
     for cue in ["intellectual", "energetic", "calm", "cinematic", "friendly", "serious", "tech"]:
         if cue in prompt_lower:
@@ -99,10 +102,13 @@ def design_new_voice(req: VoiceDesignRequest):
             id, name, gender, accent, language, description, tags,
             pitch_offset, speed_factor, preferred_provider, provider_voice_id,
             edge_voice_id, is_custom, created_at
-        ) VALUES (?, ?, ?, ?, 'en-US', ?, ?, ?, ?, 'kokoro', 'am_adam', 'en-US-GuyNeural', 1, ?)
+        ) VALUES (?, ?, ?, ?, 'en-US', ?, ?, ?, ?, 'kokoro', ?, ?, 1, ?)
         """, (
             new_id, req.name, req.gender, req.accent, req.persona_prompt,
-            str(tags), pitch, speed, time.time()
+            json.dumps(tags), pitch, speed,
+            "af_bella" if req.gender.lower() == "female" else "am_adam",
+            "en-US-JennyNeural" if req.gender.lower() == "female" else "en-US-GuyNeural",
+            time.time()
         ))
         conn.commit()
 

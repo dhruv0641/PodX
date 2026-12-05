@@ -53,11 +53,11 @@ export const VoiceDesignerLab: React.FC = () => {
       <div>
         <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
           <Wand2 className="w-6 h-6 text-purple-400" />
-          <span>AI Voice Designer</span>
+          <span>Preset Voice Profiles</span>
         </h2>
         <p className="text-sm text-slate-400 mt-1">
-          Synthesize original, fictional voice personalities using natural language descriptions.
-          Configure acoustic timbre, pitch balance, and cadence.
+          Create a named profile using an installed male or female Kokoro voice and adjust its speaking rate.
+          New timbres and pitch control are not available yet.
         </p>
       </div>
 
@@ -128,17 +128,18 @@ export const VoiceDesignerLab: React.FC = () => {
             <div className="space-y-3 pt-2">
               <div>
                 <div className="flex justify-between text-xs text-slate-300 mb-1">
-                  <span>Pitch Offset</span>
+                  <span>Pitch adjustment unavailable</span>
                   <span className="font-mono text-purple-300">{pitch > 0 ? `+${pitch}` : pitch}</span>
                 </div>
                 <input
                   type="range"
+                  disabled
                   min="-4"
                   max="4"
                   step="0.5"
                   value={pitch}
                   onChange={(e) => setPitch(parseFloat(e.target.value))}
-                  className="w-full accent-purple-600 cursor-pointer"
+                  className="w-full accent-purple-600 opacity-40 cursor-not-allowed"
                 />
               </div>
 
@@ -150,7 +151,7 @@ export const VoiceDesignerLab: React.FC = () => {
                 <input
                   type="range"
                   min="0.8"
-                  max="1.3"
+                  max="1.25"
                   step="0.05"
                   value={speed}
                   onChange={(e) => setSpeed(parseFloat(e.target.value))}
@@ -165,7 +166,7 @@ export const VoiceDesignerLab: React.FC = () => {
               className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white font-medium text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30"
             >
               <Sparkles className="w-4 h-4" />
-              <span>{isGenerating ? 'Designing Persona...' : 'Synthesize Voice Persona'}</span>
+              <span>{isGenerating ? 'Creating Profile...' : 'Create Voice Profile'}</span>
             </button>
           </div>
         </div>
@@ -205,7 +206,7 @@ export const VoiceDesignerLab: React.FC = () => {
               </div>
             ) : (
               <div className="p-12 text-center text-slate-500 text-xs">
-                Fill out the specifications on the left and click "Synthesize Voice Persona" to preview your custom acoustic profile.
+                Fill out the specifications on the left and create a preset-based voice profile to hear a preview.
               </div>
             )}
           </div>

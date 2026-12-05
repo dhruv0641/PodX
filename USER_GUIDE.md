@@ -1,5 +1,7 @@
 # PodX — User Operating Guide
 
+> **Current status (5 December 2026):** The supplied Hinglish script rendered as a complete local 3:57 episode with intro, transition and outro music; disk-backed mastering passed a separate 20-minute stress run. Fine-tuning, speech-to-script QA and naturalness review are pending. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for measured results.
+
 This guide provides end-to-end instructions for operating **PodX — Elite Knowledge AI Podcast Studio**.
 
 ---
@@ -8,6 +10,8 @@ This guide provides end-to-end instructions for operating **PodX — Elite Knowl
 
 When you launch PodX and open `http://127.0.0.1:8001`, the **Dashboard** displays live system health, available hardware resources (CPU, GPU VRAM, RAM, and disk space), recent episodes, and quick-action shortcuts.
 
+On Windows, run `.\scripts\create_desktop_shortcut.ps1` from the project folder after setup to create a **PodX Studio** desktop icon. It opens the browser and starts the local server without displaying a terminal. If startup fails, it shows an error and writes details to `logs/podx-server.log`.
+
 ---
 
 ## 2. Generating Your First Podcast
@@ -15,9 +19,10 @@ When you launch PodX and open `http://127.0.0.1:8001`, the **Dashboard** display
 1. Navigate to **New Chat Studio** from the left navigation bar.
 2. You can click the **Quick Template** pill (*"The Psychology of Elite Decision Making"*) or paste your custom script.
 3. **Script Syntax**:
-   - Use speaker tags: `M01: Dialogue` or `Alexander [calm, thoughtful]: Dialogue`.
+   - Use speaker tags: `MALE (Alex): Dialogue` and `FEMALE (Emma): Dialogue`. `Male:`, `Female:`, `Host 1:`, `Host 2:` and explicit voice IDs also work.
    - Add stage directions in brackets: `[calm, thoughtful]`, `[confident]`, `[curious]`. PodX automatically parses these for emotion and pace, and strips them so they are **never spoken aloud**.
-   - Add pauses: `[pause: 1.2 seconds]`. PodX inserts a true acoustic pause of that exact duration.
+   - Add pauses: `[pause: 1.2 seconds]` inline or `[PAUSE - 2 seconds]` on its own line. PodX inserts silence.
+   - Music cues such as `[INTRO MUSIC - 3 seconds]`, `[TRANSITION MUSIC - 2 seconds]` and `[OUTRO MUSIC - 5 seconds]` insert short original synthesized motifs. Listen to them before publishing; you can replace them with your own licensed music in the video editor.
 4. Click **Generate Podcast**.
 5. The live progress card will stream real-time telemetry via Server-Sent Events (SSE), showing:
    - Script parsing & direction stripping
@@ -35,7 +40,9 @@ When you launch PodX and open `http://127.0.0.1:8001`, the **Dashboard** display
 1. Navigate to **Podcast Studio**.
 2. Select any episode from the archive.
 3. The interactive multi-track timeline displays every spoken turn with its speaker badge, emotion tag, and duration.
-4. **Selective Sentence Regeneration**: Click the circular refresh icon next to any sentence to re-synthesize that individual turn without re-rendering the rest of the 20–30 minute episode!
+4. Click a dialogue turn to edit its spoken text, delivery tag and pace, then choose **Regenerate selected turn**. PodX re-synthesizes that turn and rebuilds the master and subtitles. The prior master revision remains on disk if the rebuild fails.
+   The selected turn also shows a preview under the current normalization rules, so you can inspect Hindi conversion and English technical terms before another render.
+5. Turns flagged for clipping or excessive internal silence appear with an amber border. The QA banner names checks that still need review; pronunciation and emotional delivery require listening.
 
 ---
 
@@ -53,8 +60,8 @@ When you launch PodX and open `http://127.0.0.1:8001`, the **Dashboard** display
 2. Enter a Persona Name (e.g. *"Sterling"*).
 3. Select gender and accent.
 4. Provide a natural-language description (e.g. *"A deep, reflective baritone speaking in an authoritative yet calm cadence"*).
-5. Adjust the pitch offset and speaking rate sliders.
-6. Click **Synthesize Voice Persona**. The custom voice will be saved into your library for future episodes.
+5. Adjust the speaking rate. The pitch control is disabled because the local provider does not support a reliable pitch shift.
+6. Click **Save Preset**. This saves a profile based on an existing model voice; it does not train a new timbre.
 
 ---
 

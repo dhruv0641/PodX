@@ -163,7 +163,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectTab, onPla
                         : 'bg-charcoal-800 text-slate-400'
                     }`}
                   >
-                    {ep.status === 'completed' ? 'Broadcast Ready' : ep.current_stage || ep.status}
+                    {ep.status === 'completed' ? (ep.qa_status === 'passed' ? 'Quality verified' : 'Export ready; review QA') : ep.current_stage || ep.status}
                   </span>
                   <button
                     onClick={() => {

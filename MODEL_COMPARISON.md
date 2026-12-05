@@ -1,44 +1,13 @@
-# Model Architecture, Evaluation & Comparison Matrix
+# Local TTS model comparison for Hinglish
 
-**PodX Autonomous Model Selection & Benchmarking Framework**
+Updated 5 December 2026. The active PodX engine is checksum-verified Kokoro v1.0 ONNX with `hm_omega` and `hf_alpha`. Both inference and mastering ran locally on the user's PC. Quality scores for other models are not claimed without a listening comparison.
 
----
+| Model | Hindi / English evidence | PodX state | Decision |
+| --- | --- | --- | --- |
+| Kokoro v1.0 ONNX | The [official voice list](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) contains two Hindi male and two Hindi female voices. It cautions that non-English support can be thin. | Installed and tested on the supplied script; 137.5 speech WPM, 34 chunks, local export passed. | Current baseline, pending pronunciation and emotion listening review. |
+| Qwen3-TTS 0.6B CustomVoice | The [official model card](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) lists ten languages and does **not** list Hindi. | Provider is a placeholder; weights and runtime are absent. | Do not route Hinglish to this checkpoint. |
+| Indic Parler-TTS | The [official model card](https://huggingface.co/ai4bharat/indic-parler-tts) lists Hindi and English voices, including recommended Hindi male/female speakers. Its weights require accepting the repository's access conditions. | Not installed or benchmarked on this PC. | Candidate only after access, hardware, and listening validation. |
+| Chatterbox Multilingual / Hindi pack | The [official project](https://github.com/resemble-ai/chatterbox) lists Hindi support and a dedicated Hindi pack; its voice selection commonly uses an audio prompt. | Not installed or benchmarked. | Candidate if two suitable, properly licensed reference voices and a feasible local runtime are available. |
+| IndicF5 | The [official model card](https://huggingface.co/ai4bharat/IndicF5) lists Hindi; the example uses reference audio and matching text. | Not installed or benchmarked. | Candidate only with appropriate reference recordings and local runtime validation. |
 
-## 1. Evaluated Audio TTS Models
-
-| Model Family | Variant | Parameters | Audio Quality | VRAM (FP16) | Speed (RTF) | Long-form Stability | Status in PodX |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Kokoro** | Kokoro-82M | 82M | **Studio (4.6/5.0)** | ~300 MB | **0.02 (50x RT)** | **Flawless** | **Primary Engine & Fast Preview** |
-| **Qwen3-TTS** | 0.6B-CustomVoice | 600M | High (4.4/5.0) | ~1.6 GB | 0.25 (4x RT) | Stable (chunked) | **Integrated Advanced Provider** |
-| **Qwen3-TTS** | 1.7B-VoiceDesign | 1.7B | Extreme (4.7/5.0)| ~3.8 GB (tight)| 0.85 (1.2x RT) | Requires offload | **Integrated (Quantized/CPU Mode)** |
-| **MOSS-TTS** | MOSS-TTS-v1.5 | 1.2B | Expressive (4.3) | ~3.2 GB | 0.90 (1.1x RT) | Memory sensitive | **Provider Interface & Evaluation** |
-| **Chatterbox** | Turbo / Multilingual | 350M | Expressive (4.2) | ~1.2 GB | 0.40 (2.5x RT) | Stable | **Integrated Secondary Engine** |
-
----
-
-## 2. Selection Rationale for PodX Hardware (4GB VRAM)
-
-1. **Why Kokoro-82M is Primary**:
-   - **Quality**: Ranks among the highest naturalness scores in open-weight text-to-speech, producing rich, articulate British and American English accents with natural breathing and phrasing.
-   - **Safety**: Uses only 300 MB of VRAM or executes on CPU with single-digit percentage CPU usage.
-   - **Zero OOM Risk**: Generates 30 minutes of multi-speaker audio in under 60 seconds without running out of memory.
-   - **Voice Diversity**: Easily configurable into 24 distinct acoustic character personas with pitch, speed, and timbre adjustments.
-
-2. **Why Qwen3-TTS Architecture is Integrated**:
-   - Official support for Voice Design and zero-shot voice cloning.
-   - Built-in adapter for Qwen3-TTS checkpoint loading and LoRA fine-tuning scripts.
-   - Guarded by PodX's `VRAMSafetyManager`: loads in float16/bfloat16 or auto CPU-offload when VRAM headroom is tight.
-
----
-
-## 3. Four Generation Modes
-
-1. **Fast Preview**:
-   - Optimized for instant script verification.
-   - Single-pass Kokoro-82M with standard mastering. Real-time factor < 0.05.
-2. **Balanced Quality**:
-   - Kokoro-82M + mild dynamic range compression + pause cadence enforcement.
-3. **Studio Quality**:
-   - Kokoro-82M / Qwen3-TTS 0.6B + multi-stage audio mastering (spectral cleanup, gentle de-essing, dynamic ducking, -16 LUFS podcast normalization).
-4. **Extreme Quality**:
-   - Multi-speaker synthesis with voice-profile specific EQ, room ambience warming, true-peak limiting (-1.0 dBTP), Whisper ASR quality audit loop, and automatic segment regeneration on audio imperfection.
+The RTX 3050 has 4 GB VRAM. Model size alone does not establish that an alternative can generate long Hinglish episodes reliably on this machine; decoder, tokenizer and framework memory must be measured together. PodX currently uses the small ONNX model on CPU and serializes app generation jobs. A repeated-script full-generation run synthesized 204 chunks and 23:16 of audio with 965.1 MB peak Python RSS; this measures reliability, not perceived quality. Speech transcription, acoustic identity checking, and human listening review remain open in [implementation status](IMPLEMENTATION_STATUS.md).

@@ -8,7 +8,6 @@ from typing import Dict, Any, Tuple, Optional
 import numpy as np
 from model_providers.base import BaseTTSProvider
 from model_providers.kokoro_provider import KokoroTTSProvider
-from model_providers.edge_provider import EdgeTTSProvider
 from model_providers.qwen3_provider import Qwen3TTSProvider
 
 class ModelProviderManager:
@@ -18,7 +17,6 @@ class ModelProviderManager:
     def __init__(self):
         self.providers: Dict[str, BaseTTSProvider] = {
             "kokoro": KokoroTTSProvider(),
-            "edge_tts": EdgeTTSProvider(),
             "qwen3_tts": Qwen3TTSProvider()
         }
         self.active_provider_name = "kokoro"
@@ -26,13 +24,10 @@ class ModelProviderManager:
     def get_active_provider(self) -> BaseTTSProvider:
         prov = self.providers.get(self.active_provider_name)
         if prov is None or not prov.is_loaded:
-            # Fallback to edge_tts or kokoro
             if self.providers["kokoro"].load():
                 self.active_provider_name = "kokoro"
                 return self.providers["kokoro"]
-            else:
-                self.active_provider_name = "edge_tts"
-                return self.providers["edge_tts"]
+            raise RuntimeError("No local speech model is ready")
         return prov
 
     def synthesize(
@@ -51,37 +46,16 @@ class ModelProviderManager:
         target_name = preferred_provider or voice_profile.get("preferred_provider", "kokoro")
         provider = self.providers.get(target_name)
 
-        # Extract provider-specific voice ID
-        if target_name == "kokoro":
-            voice_id = voice_profile.get("provider_voice_id", "am_adam")
-        else:
-            voice_id = voice_profile.get("edge_voice_id", "en-US-GuyNeural")
-
-        # Attempt primary synthesis
-        if provider:
-            try:
-                audio, sr = provider.synthesize(
-                    text=text,
-                    voice_id=voice_id,
-                    speed=speed,
-                    pitch=pitch,
-                    emotion=emotion
-                )
-                return audio, sr
-            except Exception as e:
-                print(f"[ModelProviderManager] Provider '{target_name}' failed: {e}. Falling back...")
-
-        # Fallback to EdgeTTSProvider
-        fallback = self.providers["edge_tts"]
-        edge_voice = voice_profile.get("edge_voice_id", "en-US-GuyNeural")
-        audio, sr = fallback.synthesize(
+        if provider is None or target_name == "edge_tts":
+            raise RuntimeError(f"Local speech provider '{target_name}' is unavailable")
+        voice_id = voice_profile.get("provider_voice_id", "am_adam")
+        return provider.synthesize(
             text=text,
-            voice_id=edge_voice,
+            voice_id=voice_id,
             speed=speed,
             pitch=pitch,
             emotion=emotion
         )
-        return audio, sr
 
 # Singleton instance
 provider_manager = ModelProviderManager()

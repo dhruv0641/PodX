@@ -9,8 +9,9 @@ import json
 import sqlite3
 import uuid
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional, Tuple, Iterator
 
 class DatabaseManager:
     """
@@ -24,15 +25,20 @@ class DatabaseManager:
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         self._init_schema()
 
-    def get_connection(self) -> sqlite3.Connection:
+    @contextmanager
+    def get_connection(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(self.db_path, timeout=10.0, check_same_thread=False)
-        conn.row_factory = sqlite3.Row
-        # Enable WAL mode and performance pragmas
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
-        conn.execute("PRAGMA foreign_keys=ON;")
-        conn.execute("PRAGMA busy_timeout=5000;")
-        return conn
+        try:
+            conn.row_factory = sqlite3.Row
+            # Enable WAL mode and performance pragmas
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA foreign_keys=ON;")
+            conn.execute("PRAGMA busy_timeout=5000;")
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     def _init_schema(self):
         with self.get_connection() as conn:
@@ -230,6 +236,11 @@ class DatabaseManager:
                         v.get("edge_voice_id", "en-US-GuyNeural"),
                         0, now
                     ))
+                elif v["id"] in {"M10", "F09"}:
+                    old_id = "am_adam" if v["id"] == "M10" else "af_bella"
+                    conn.execute("""UPDATE voice_profiles SET provider_voice_id = ?, language = ?,
+                        accent = ?, description = ? WHERE id = ? AND is_custom = 0 AND provider_voice_id = ?""",
+                        (v["provider_voice_id"], v["language"], v["accent"], v["description"], v["id"], old_id))
             conn.commit()
 
     # --- Voice Profile CRUD ---
@@ -370,8 +381,17 @@ class DatabaseManager:
     # --- Segments ---
     def set_episode_segments(self, eid: str, segments: List[Dict[str, Any]]):
         with self.get_connection() as conn:
-            conn.execute("DELETE FROM script_segments WHERE episode_id = ?", (eid,))
+            existing = {r["sequence_index"]: dict(r) for r in conn.execute(
+                "SELECT * FROM script_segments WHERE episode_id = ?", (eid,)).fetchall()}
             for s in segments:
+                previous = existing.get(s["sequence_index"])
+                if previous and all(previous[k] == s.get(k, previous[k]) for k in (
+                    "speaker_tag", "voice_profile_id", "spoken_text", "emotion", "pace", "pitch")):
+                    conn.execute("UPDATE script_segments SET pause_after_sec = ?, raw_directions = ? WHERE id = ?",
+                                 (s.get("pause_after_sec", 0.45), s.get("raw_directions", ""), previous["id"]))
+                    continue
+                if previous:
+                    conn.execute("DELETE FROM script_segments WHERE id = ?", (previous["id"],))
                 sid = s.get("id") or str(uuid.uuid4())
                 conn.execute("""
                 INSERT INTO script_segments (
@@ -383,7 +403,12 @@ class DatabaseManager:
                     s["spoken_text"], s.get("raw_directions", ""), s.get("emotion", "neutral"),
                     s.get("pace", 1.0), s.get("pitch", 0.0), s.get("pause_after_sec", 0.45)
                 ))
-            conn.execute("UPDATE podcast_episodes SET total_segments = ?, rendered_segments = 0 WHERE id = ?", (len(segments), eid))
+            for index in existing:
+                if index >= len(segments):
+                    conn.execute("DELETE FROM script_segments WHERE episode_id = ? AND sequence_index = ?", (eid, index))
+            conn.execute("""UPDATE podcast_episodes SET total_segments = ?, rendered_segments =
+                (SELECT COUNT(*) FROM script_segments WHERE episode_id = ? AND status = 'rendered') WHERE id = ?""",
+                (len(segments), eid, eid))
             conn.commit()
 
     def update_segment_rendered(self, seg_id: str, audio_path: str, duration_sec: float):
@@ -393,11 +418,31 @@ class DatabaseManager:
             SET status = 'rendered', audio_path = ?, duration_sec = ?
             WHERE id = ?
             """, (audio_path, duration_sec, seg_id))
-            conn.execute("""
-            UPDATE podcast_episodes 
-            SET rendered_segments = rendered_segments + 1 
-            WHERE id = (SELECT episode_id FROM script_segments WHERE id = ?)
-            """, (seg_id,))
+            conn.execute("""UPDATE podcast_episodes SET rendered_segments =
+                (SELECT COUNT(*) FROM script_segments WHERE episode_id = podcast_episodes.id AND status = 'rendered')
+                WHERE id = (SELECT episode_id FROM script_segments WHERE id = ?)""", (seg_id,))
+            conn.commit()
+
+    def update_segment_content(self, seg_id: str, spoken_text: str, voice_profile_id: str,
+                               pace: float, pitch: float, emotion: str):
+        with self.get_connection() as conn:
+            conn.execute("""UPDATE script_segments SET spoken_text = ?, voice_profile_id = ?,
+                pace = ?, pitch = ?, emotion = ? WHERE id = ?""",
+                (spoken_text, voice_profile_id, pace, pitch, emotion, seg_id))
+            conn.commit()
+
+    def restore_segment_snapshot(self, segment: Dict[str, Any]):
+        """Restore the saved segment when a revised master cannot be published."""
+        with self.get_connection() as conn:
+            conn.execute("""UPDATE script_segments SET spoken_text = ?, voice_profile_id = ?,
+                pace = ?, pitch = ?, emotion = ?, status = ?, audio_path = ?, duration_sec = ?
+                WHERE id = ?""", (
+                segment["spoken_text"], segment["voice_profile_id"], segment["pace"],
+                segment["pitch"], segment["emotion"], segment["status"],
+                segment.get("audio_path"), segment.get("duration_sec"), segment["id"]))
+            conn.execute("""UPDATE podcast_episodes SET rendered_segments =
+                (SELECT COUNT(*) FROM script_segments WHERE episode_id = ? AND status = 'rendered')
+                WHERE id = ?""", (segment["episode_id"], segment["episode_id"]))
             conn.commit()
 
     def get_all_episodes(self) -> List[Dict[str, Any]]:

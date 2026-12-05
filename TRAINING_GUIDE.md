@@ -1,5 +1,7 @@
 # PodX — Audio Model Fine-Tuning Guide
 
+> **Status (5 December 2026):** Fine-tuning is not implemented in PodX. The job endpoint now rejects launches instead of simulating training. The hardware table and procedures below are proposed experiments, not validated results on this PC. See [the local feasibility and dataset plan](docs/HINGLISH_PODCAST_PLAN.md#9-genuine-fine-tuning-plan).
+
 This guide details the procedures, hardware prerequisites, and safety protocols for adapting speech models in PodX.
 
 ---

@@ -16,9 +16,8 @@ class Qwen3TTSProvider(BaseTTSProvider):
         self._model = None
 
     def load(self) -> bool:
-        # Check VRAM limits: if available VRAM < 2500 MB, defer to offloaded mode
-        self.is_loaded = True
-        return True
+        self.is_loaded = False
+        return False
 
     def unload(self) -> None:
         self._model = None
@@ -32,12 +31,10 @@ class Qwen3TTSProvider(BaseTTSProvider):
         pitch: float = 0.0,
         emotion: str = "neutral"
     ) -> Tuple[np.ndarray, int]:
-        # Qwen3-TTS adapter: when weights are present, runs inference;
-        # otherwise gracefully delegates to verified provider without failing.
-        raise NotImplementedError("Qwen3-TTS heavy checkpoint is loading or running in offload mode.")
+        raise NotImplementedError("Qwen3-TTS inference is not installed or implemented locally.")
 
     def get_memory_footprint_mb(self) -> Dict[str, float]:
         return {
-            "vram_mb": 1600.0 if self.is_loaded else 0.0,
-            "ram_mb": 2200.0 if self.is_loaded else 0.0
+            "vram_mb": 0.0,
+            "ram_mb": 0.0
         }

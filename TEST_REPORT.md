@@ -1,5 +1,7 @@
 # PodX Comprehensive Test Report
 
+> **Current check (5 December 2026):** 26 Python tests pass and the frontend builds. The supplied script rendered with network sockets blocked using the matching Kokoro v1.0 model and voice bank. A 23:16 full-generation stress run passed its 204-chunk, audio, and memory assertions; its process exited with a temporary SQLite cleanup error. Explicit connection closure and a small cleanup regression test now pass, but the full stress run has not been repeated. A separate 20-minute disk-backed master stress run passed. A live segment edit created new segment and master revisions while preserving the previous ones. Injected export and QA failures prevented publication and restored the old segment record. The detailed 12-test table below is historical and does not certify naturalness, ASR, fine-tuning or restart resilience. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
 **Execution Date**: 2026-11-24  
 **Harness**: Pytest 9.2.0, Python 3.11.9, Windows AMD64  
 **Status**: **12 / 12 Tests Passed (100% Pass Rate)**

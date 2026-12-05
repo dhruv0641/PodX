@@ -13,6 +13,8 @@ Features:
 import os
 import json
 import subprocess
+import tempfile
+import re
 from typing import List, Dict, Any, Optional, Tuple
 import numpy as np
 import scipy.signal
@@ -167,6 +169,79 @@ class AudioMasterer:
         return final_master, final_lufs, final_peak
 
     @staticmethod
+    def normalize_for_export(audio: np.ndarray, sample_rate: int, target_lufs: float,
+                             true_peak_limit: float) -> Tuple[np.ndarray, int, float, float]:
+        """Use FFmpeg's measured limiter and 48 kHz output for the delivery master."""
+        with tempfile.TemporaryDirectory(prefix="podx_master_") as temporary:
+            source = os.path.join(temporary, "source.wav")
+            output = os.path.join(temporary, "master.wav")
+            sf.write(source, audio, sample_rate, subtype="FLOAT")
+            command = ["ffmpeg", "-hide_banner", "-y", "-i", source,
+                       "-af", f"loudnorm=I={target_lufs}:TP={true_peak_limit}:LRA=7:print_format=json",
+                       "-ar", "48000", "-ac", "2", "-c:a", "pcm_f32le", output]
+            result = subprocess.run(command, capture_output=True, text=True, check=True)
+            reports = re.findall(r'\{\s*"input_i"[\s\S]*?\}', result.stderr)
+            if not reports:
+                raise RuntimeError("FFmpeg did not return loudness measurements")
+            report = json.loads(reports[-1])
+            normalized, output_rate = sf.read(output, dtype="float32")
+            return normalized, output_rate, float(report["output_i"]), float(report["output_tp"])
+
+    @staticmethod
+    def export_streamed_master(source_path: str, base_output_path: str,
+                               segments_metadata: List[Dict[str, Any]],
+                               target_lufs: float = -16.0,
+                               true_peak_limit: float = -1.0) -> Dict[str, Any]:
+        """Master a disk-backed mono stream and export without loading the full episode."""
+        wav_path = f"{base_output_path}.wav"
+        flac_path = f"{base_output_path}.flac"
+        mp3_path = f"{base_output_path}.mp3"
+        filter_chain = (f"highpass=f=80,loudnorm=I={target_lufs}:TP={true_peak_limit}"
+                        ":LRA=7:print_format=json")
+        result = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-y", "-i", source_path,
+             "-af", filter_chain, "-ar", "48000", "-ac", "2",
+             "-c:a", "pcm_s24le", wav_path],
+            capture_output=True, text=True, check=True,
+        )
+        reports = re.findall(r'\{\s*"input_i"[\s\S]*?\}', result.stderr)
+        if not reports:
+            raise RuntimeError("FFmpeg did not return loudness measurements")
+        report = json.loads(reports[-1])
+        subprocess.run(["ffmpeg", "-hide_banner", "-y", "-i", wav_path,
+                        "-c:a", "libmp3lame", "-b:a", "320k", mp3_path],
+                       capture_output=True, check=True)
+        subprocess.run(["ffmpeg", "-hide_banner", "-y", "-i", wav_path,
+                        "-c:a", "flac", flac_path], capture_output=True, check=True)
+        sidecars = AudioMasterer._write_sidecars(base_output_path, segments_metadata)
+        return {"wav": wav_path, "mp3": mp3_path, "flac": flac_path,
+                "integrated_lufs": float(report["output_i"]),
+                "true_peak_dbtp": float(report["output_tp"]), **sidecars}
+
+    @staticmethod
+    def _write_sidecars(base_output_path: str, segments_metadata: List[Dict[str, Any]]) -> Dict[str, str]:
+        srt_path = f"{base_output_path}.srt"
+        vtt_path = f"{base_output_path}.vtt"
+        json_path = f"{base_output_path}_transcript.json"
+        srt_lines = []
+        vtt_lines = ["WEBVTT\n"]
+        for index, segment in enumerate(segments_metadata, 1):
+            start = segment["start_time"]
+            end = segment["end_time"]
+            caption = f"{segment['speaker']}: {segment['text']}"
+            srt_lines.append(f"{index}\n{AudioMasterer._format_timestamp_srt(start)} --> "
+                             f"{AudioMasterer._format_timestamp_srt(end)}\n{caption}\n")
+            vtt_lines.append(f"{index}\n{AudioMasterer._format_timestamp_vtt(start)} --> "
+                             f"{AudioMasterer._format_timestamp_vtt(end)}\n{caption}\n")
+        with open(srt_path, "w", encoding="utf-8") as stream:
+            stream.write("\n".join(srt_lines))
+        with open(vtt_path, "w", encoding="utf-8") as stream:
+            stream.write("\n".join(vtt_lines))
+        with open(json_path, "w", encoding="utf-8") as stream:
+            json.dump(segments_metadata, stream, indent=2, ensure_ascii=False)
+        return {"srt": srt_path, "vtt": vtt_path, "json": json_path}
+
+    @staticmethod
     def export_all_formats(
         master_audio: np.ndarray,
         sample_rate: int,
@@ -201,8 +276,8 @@ class AudioMasterer:
             ]
             subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
             results["mp3"] = mp3_path
-        except Exception:
-            results["mp3"] = wav_path  # Fallback
+        except Exception as exc:
+            raise RuntimeError("MP3 export failed") from exc
 
         # 4. Generate Subtitles and Transcripts if segment timing provided
         if segments_metadata:

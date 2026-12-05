@@ -69,47 +69,12 @@ def create_logo_ico(output_dir: Path):
     return ico_path, png_path
 
 def create_windows_shortcut(ico_path: Path):
-    base_dir = Path(__file__).resolve().parent.parent
-    launcher_bat = base_dir / "PodX_Studio.bat"
-    
-    # Create the one-click launcher batch file
-    bat_content = f"""@echo off
-title PodX - Elite Knowledge AI Podcast Studio
-cd /d "{base_dir}"
-
-echo =================================================================
-echo          PodX -- Elite Knowledge AI Podcast Studio
-echo =================================================================
-echo.
-echo Starting PodX Studio Server on http://127.0.0.1:8001 ...
-echo Opening your default browser...
-
-start "" "http://127.0.0.1:8001"
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
-
-pause
-"""
-    with open(launcher_bat, "w", encoding="utf-8") as f:
-        f.write(bat_content)
-
-    # Create shortcut on User Desktop via PowerShell
-    ps_cmd = f"""
-$desktop = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::Desktop)
-if (-not (Test-Path $desktop)) {{
-    $desktop = [System.IO.Path]::Combine($env:USERPROFILE, "Desktop")
-}}
-$shortcutPath = [System.IO.Path]::Combine($desktop, "PodX — AI Podcast Studio.lnk")
-$wscript = New-Object -ComObject WScript.Shell
-$shortcut = $wscript.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = "{launcher_bat.as_posix()}"
-$shortcut.WorkingDirectory = "{base_dir.as_posix()}"
-$shortcut.IconLocation = "{ico_path.as_posix()}, 0"
-$shortcut.Description = "Launch PodX - Elite Knowledge AI Podcast Studio"
-$shortcut.Save()
-
-Write-Output "SHORTCUT_CREATED: $shortcutPath"
-"""
-    result = subprocess.check_output(["powershell", "-NoProfile", "-Command", ps_cmd], encoding="utf-8").strip()
+    """Use the maintained windowless launcher instead of rewriting the batch file."""
+    script = Path(__file__).resolve().parent / "create_desktop_shortcut.ps1"
+    result = subprocess.check_output(
+        ["powershell", "-NoProfile", "-File", str(script)],
+        encoding="utf-8",
+    ).strip()
     print(result)
 
 if __name__ == "__main__":

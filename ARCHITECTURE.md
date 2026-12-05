@@ -1,5 +1,7 @@
 # PodX System Architecture Specification
 
+> **Status (5 December 2026):** The diagrams below describe the intended architecture. The running workflow is Python orchestration with SQLite checkpoints; LangGraph, ASR repair and a durable independent job queue are not yet implemented. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
 ---
 
 ## 1. High-Level Architecture

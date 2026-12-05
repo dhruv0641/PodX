@@ -13,18 +13,18 @@ import {
 
 export const AgentMonitorView: React.FC = () => {
   const agents = [
-    { id: 1, name: 'Master Orchestration Agent', role: 'Coordinates generation lifecycle & recovery loops', status: 'Online' },
-    { id: 2, name: 'Script Intelligence Agent', role: 'Parses script, strips bracketed directions & pauses', status: 'Online' },
-    { id: 3, name: 'Podcast Director Agent', role: 'Plans conversational pacing, transitions & scene flow', status: 'Online' },
-    { id: 4, name: 'Voice Casting Agent', role: 'Assigns 24 distinct personas & validates acoustic harmony', status: 'Online' },
-    { id: 5, name: 'Emotion & Prosody Agent', role: 'Maps script emotions to pitch, rate & timbre offsets', status: 'Online' },
-    { id: 6, name: 'Pronunciation Agent', role: 'Enforces technical vocabulary and acronym phonetics', status: 'Online' },
-    { id: 7, name: 'Speech Generation Agent', role: 'Synthesizes dialogue turns via Kokoro & Qwen models', status: 'Online' },
-    { id: 8, name: 'Continuity Agent', role: 'Prevents acoustic drift and speaker identity swaps', status: 'Online' },
-    { id: 9, name: 'Audio Engineering Agent', role: 'Applies -16 LUFS mastering, compression & ducking', status: 'Online' },
-    { id: 10, name: 'Audio QA Agent', role: 'Verifies script completeness, clipping & loudness limits', status: 'Online' },
-    { id: 11, name: 'Recovery Agent', role: 'Manages bounded retries and provider fallback', status: 'Online' },
-    { id: 12, name: 'Memory Agent', role: 'Commits checkpoints, audio assets & metrics to SQLite WAL', status: 'Online' }
+    { id: 1, name: 'Master Orchestration Agent', role: 'Coordinates generation lifecycle; durable recovery is being built', status: 'Partial' },
+    { id: 2, name: 'Script Intelligence Agent', role: 'Parses dialogue, directions and pauses', status: 'Active' },
+    { id: 3, name: 'Podcast Director Agent', role: 'Applies basic conversational pauses', status: 'Partial' },
+    { id: 4, name: 'Voice Casting Agent', role: 'Assigns declared voices and checks two-host gender', status: 'Active' },
+    { id: 5, name: 'Emotion & Prosody Agent', role: 'Maps direction tags to speaking rate', status: 'Partial' },
+    { id: 6, name: 'Pronunciation Agent', role: 'Hinglish pronunciation dictionary is planned', status: 'Planned' },
+    { id: 7, name: 'Speech Generation Agent', role: 'Synthesizes with local Kokoro voices', status: 'Active' },
+    { id: 8, name: 'Continuity Agent', role: 'Resamples audio; voice identity checks are planned', status: 'Partial' },
+    { id: 9, name: 'Audio Engineering Agent', role: 'Assembles audio and normalizes the export', status: 'Active' },
+    { id: 10, name: 'Audio QA Agent', role: 'Checks output levels; speech verification is planned', status: 'Partial' },
+    { id: 11, name: 'Recovery Agent', role: 'Manual segment regeneration and resume are available', status: 'Partial' },
+    { id: 12, name: 'Memory Agent', role: 'Saves segment checkpoints in SQLite WAL', status: 'Partial' }
   ];
 
   return (
@@ -35,7 +35,7 @@ export const AgentMonitorView: React.FC = () => {
           <span>Agent Orchestration Monitor</span>
         </h2>
         <p className="text-sm text-slate-400 mt-1">
-          Stateful multi-agent DAG executing asynchronous podcast generation with durable SQLite checkpoints.
+          Current production stages and their implementation status.
         </p>
       </div>
 
@@ -48,8 +48,8 @@ export const AgentMonitorView: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-mono text-purple-400">Agent {String(ag.id).padStart(2, '0')}</span>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+                <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1 ${ag.status === 'Active' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-300 border border-amber-500/20'}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full inline-block ${ag.status === 'Active' ? 'bg-emerald-400' : 'bg-amber-300'}`} />
                   {ag.status}
                 </span>
               </div>
@@ -58,8 +58,8 @@ export const AgentMonitorView: React.FC = () => {
             </div>
 
             <div className="pt-3 border-t border-charcoal-800 text-[11px] text-slate-500 font-mono flex items-center justify-between">
-              <span>Failure Recovery: Bounded</span>
-              <span>State: Resumable</span>
+              <span>Progress shown by production stage</span>
+              <span>{ag.status}</span>
             </div>
           </div>
         ))}
