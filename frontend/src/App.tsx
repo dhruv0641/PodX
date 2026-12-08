@@ -13,6 +13,7 @@ import { ModelManagerView } from './views/ModelManagerView';
 import { HistoryView } from './views/HistoryView';
 import { AgentMonitorView } from './views/AgentMonitorView';
 import { SettingsView } from './views/SettingsView';
+import { VideoStudioView } from './views/VideoStudioView';
 
 import { PodcastEpisode } from './types';
 
@@ -62,6 +63,7 @@ export default function App() {
           {currentTab === 'studio' && (
             <StudioView activeEpisode={activeEpisode} onPlayEpisode={handlePlayEpisode} />
           )}
+          {currentTab === 'video' && <VideoStudioView activeEpisode={activeEpisode} />}
           {currentTab === 'voices' && <VoiceLibraryView />}
           {currentTab === 'designer' && <VoiceDesignerLab />}
           {currentTab === 'finetune' && <FineTuningLabView />}

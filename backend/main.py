@@ -22,6 +22,7 @@ from backend.api.podcasts import router as podcasts_router
 from backend.api.voices import router as voices_router
 from backend.api.finetuning import router as finetuning_router
 from backend.api.system import router as system_router
+from backend.api.video import router as video_router
 from database.db_manager import db_manager
 from backend.api.chat import active_jobs, run_workflow_job
 
@@ -62,6 +63,7 @@ app.include_router(podcasts_router)
 app.include_router(voices_router)
 app.include_router(finetuning_router)
 app.include_router(system_router)
+app.include_router(video_router)
 
 # Mount static audio directories for streaming
 app.mount("/static/audio", StaticFiles(directory=str(settings.AUDIO_DIR)), name="static_audio")

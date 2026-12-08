@@ -37,6 +37,7 @@ storage/exports/*
 !storage/exports/.gitkeep
 storage/checkpoints/*
 !storage/checkpoints/.gitkeep
+storage/video/
 storage/*.db
 storage/*.db-wal
 storage/*.db-shm

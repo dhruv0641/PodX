@@ -11,12 +11,14 @@ import {
   Activity,
   Settings,
   Sparkles
+  ,Clapperboard
 } from 'lucide-react';
 
 export type ViewTab =
   | 'dashboard'
   | 'chat'
   | 'studio'
+  | 'video'
   | 'voices'
   | 'designer'
   | 'finetune'
@@ -36,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, activ
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
     { id: 'chat', label: 'New Chat Studio', icon: <MessageSquarePlus className="w-5 h-5" />, badge: 'AI' },
     { id: 'studio', label: 'Podcast Studio', icon: <Sliders className="w-5 h-5" /> },
+    { id: 'video', label: 'Video Studio', icon: <Clapperboard className="w-5 h-5" /> },
     { id: 'voices', label: 'Voice Library', icon: <Mic2 className="w-5 h-5" /> },
     { id: 'designer', label: 'AI Voice Designer', icon: <Wand2 className="w-5 h-5" /> },
     { id: 'finetune', label: 'Fine-Tuning Lab', icon: <Layers className="w-5 h-5" /> },
