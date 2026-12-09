@@ -1,33 +1,38 @@
-import React, { useState } from 'react';
-import { Sidebar, ViewTab } from './components/Sidebar';
-import { Header } from './components/Header';
-import { AudioPlayer } from './components/AudioPlayer';
+import React, { useState } from "react";
+import { Sidebar, ViewTab, advancedTabs } from "./components/Sidebar";
+import { Header } from "./components/Header";
+import { AudioPlayer } from "./components/AudioPlayer";
 
-import { DashboardView } from './views/DashboardView';
-import { NewChatView } from './views/NewChatView';
-import { StudioView } from './views/StudioView';
-import { VoiceLibraryView } from './views/VoiceLibraryView';
-import { VoiceDesignerLab } from './views/VoiceDesignerLab';
-import { FineTuningLabView } from './views/FineTuningLabView';
-import { ModelManagerView } from './views/ModelManagerView';
-import { HistoryView } from './views/HistoryView';
-import { AgentMonitorView } from './views/AgentMonitorView';
-import { SettingsView } from './views/SettingsView';
-import { VideoStudioView } from './views/VideoStudioView';
+import { DashboardView } from "./views/DashboardView";
+import { NewChatView } from "./views/NewChatView";
+import { StudioView } from "./views/StudioView";
+import { VoiceLibraryView } from "./views/VoiceLibraryView";
+import { HistoryView } from "./views/HistoryView";
+import { SettingsView } from "./views/SettingsView";
+import { VideoStudioView } from "./views/VideoStudioView";
 
-import { PodcastEpisode } from './types';
+import { PodcastEpisode } from "./types";
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<ViewTab>('dashboard');
-  const [activeEpisode, setActiveEpisode] = useState<PodcastEpisode | null>(null);
+  const [currentTab, setCurrentTab] = useState<ViewTab>("dashboard");
+  const [activeEpisode, setActiveEpisode] = useState<PodcastEpisode | null>(
+    null,
+  );
+  const [videoOpened, setVideoOpened] = useState(false);
+  const [episodeRequest, setEpisodeRequest] = useState(0);
+  const selectTab = (tab: ViewTab) => {
+    if (tab === "video") setVideoOpened(true);
+    setCurrentTab(tab);
+  };
 
   // Auto-load latest episode on initial startup
   React.useEffect(() => {
-    fetch('/api/podcasts')
+    fetch("/api/podcasts")
       .then((r) => r.json())
       .then((episodes) => {
         if (episodes && episodes.length > 0) {
-          const completed = episodes.find((e: any) => e.status === 'completed') || episodes[0];
+          const completed =
+            episodes.find((e: any) => e.status === "completed") || episodes[0];
           setActiveEpisode(completed);
         }
       })
@@ -36,47 +41,68 @@ export default function App() {
 
   const handlePlayEpisode = (ep: PodcastEpisode) => {
     setActiveEpisode(ep);
+    setEpisodeRequest((previous) => previous + 1);
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-charcoal-950 text-slate-100 antialiased select-none">
+    <div className="app-shell flex h-screen w-screen overflow-hidden bg-charcoal-950 text-slate-100 antialiased">
       {/* Fixed Left Navigation Sidebar */}
       <Sidebar
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
+        onSelectTab={selectTab}
         activeEpisodeTitle={activeEpisode?.title}
       />
 
       {/* Main Workspace Frame */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Telemetry & Controls Header */}
-        <Header />
+        <Header currentTab={currentTab} onSelectTab={selectTab} />
 
         {/* Dynamic Viewport Container */}
         <main className="flex-1 min-h-0 overflow-hidden relative">
-          {currentTab === 'dashboard' && (
-            <DashboardView onSelectTab={setCurrentTab} onPlayEpisode={handlePlayEpisode} />
+          {currentTab === "dashboard" && (
+            <DashboardView
+              onSelectTab={selectTab}
+              onPlayEpisode={handlePlayEpisode}
+            />
           )}
-          {currentTab === 'chat' && (
-            <NewChatView onSelectTab={setCurrentTab} onPlayEpisode={handlePlayEpisode} />
+          {currentTab === "chat" && (
+            <NewChatView
+              onSelectTab={selectTab}
+              onPlayEpisode={handlePlayEpisode}
+            />
           )}
-          {currentTab === 'studio' && (
-            <StudioView activeEpisode={activeEpisode} onPlayEpisode={handlePlayEpisode} />
+          {currentTab === "studio" && (
+            <StudioView
+              activeEpisode={activeEpisode}
+              onPlayEpisode={handlePlayEpisode}
+            />
           )}
-          {currentTab === 'video' && <VideoStudioView activeEpisode={activeEpisode} />}
-          {currentTab === 'voices' && <VoiceLibraryView />}
-          {currentTab === 'designer' && <VoiceDesignerLab />}
-          {currentTab === 'finetune' && <FineTuningLabView />}
-          {currentTab === 'models' && <ModelManagerView />}
-          {currentTab === 'history' && (
-            <HistoryView onSelectTab={setCurrentTab} onPlayEpisode={handlePlayEpisode} />
+          {videoOpened && (
+            <div className="h-full" hidden={currentTab !== "video"}>
+              <VideoStudioView
+                activeEpisode={activeEpisode}
+                active={currentTab === "video"}
+                episodeRequest={episodeRequest}
+              />
+            </div>
           )}
-          {currentTab === 'agents' && <AgentMonitorView />}
-          {currentTab === 'settings' && <SettingsView />}
+          {currentTab === "voices" && <VoiceLibraryView />}
+          {currentTab === "history" && (
+            <HistoryView
+              onSelectTab={selectTab}
+              onPlayEpisode={handlePlayEpisode}
+            />
+          )}
+          {advancedTabs.includes(currentTab) && (
+            <SettingsView section={currentTab} onSelectTab={selectTab} />
+          )}
         </main>
 
         {/* Persistent Bottom Audio Player Dock */}
-        <AudioPlayer episode={activeEpisode} />
+        {currentTab !== "video" && !advancedTabs.includes(currentTab) && (
+          <AudioPlayer episode={activeEpisode} />
+        )}
       </div>
     </div>
   );

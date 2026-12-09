@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from "react";
 import {
   Play,
   Pause,
@@ -7,9 +7,9 @@ import {
   VolumeX,
   Download,
   Sparkles,
-  FileText
-} from 'lucide-react';
-import { PodcastEpisode } from '../types';
+  FileText,
+} from "lucide-react";
+import { PodcastEpisode } from "../types";
 
 interface AudioPlayerProps {
   episode: PodcastEpisode | null;
@@ -52,7 +52,10 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ episode }) => {
 
   const handleSeekBack = () => {
     if (!audioRef.current) return;
-    audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+    audioRef.current.currentTime = Math.max(
+      0,
+      audioRef.current.currentTime - 10,
+    );
   };
 
   const toggleMute = () => {
@@ -72,44 +75,58 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ episode }) => {
   };
 
   const formatTime = (secs: number) => {
-    if (!secs || isNaN(secs)) return '0:00';
+    if (!secs || isNaN(secs)) return "0:00";
     const m = Math.floor(secs / 60);
     const s = Math.floor(secs % 60);
-    return `${m}:${s < 10 ? '0' : ''}${s}`;
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
-  if (!episode || (episode.status !== 'completed' && !episode.duration_seconds)) {
+  if (
+    !episode ||
+    (episode.status !== "completed" && !episode.duration_seconds)
+  ) {
     return null;
   }
 
   return (
-    <div className="h-24 bg-charcoal-900 border-t border-charcoal-800 px-6 flex items-center justify-between gap-6 shrink-0 z-30 shadow-2xl">
+    <div className="audio-dock bg-charcoal-900 border-t border-charcoal-800 px-6 flex items-center justify-between gap-6 shrink-0 z-30">
       {/* Hidden Native Audio Element with HTTP Range Streaming */}
       <audio
         ref={audioRef}
         src={audioUrl || undefined}
-        onTimeUpdate={() => audioRef.current && setCurrentTime(audioRef.current.currentTime)}
-        onLoadedMetadata={() => audioRef.current && setDuration(audioRef.current.duration || episode.duration_seconds)}
+        onTimeUpdate={() =>
+          audioRef.current && setCurrentTime(audioRef.current.currentTime)
+        }
+        onLoadedMetadata={() =>
+          audioRef.current &&
+          setDuration(audioRef.current.duration || episode.duration_seconds)
+        }
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
       />
 
       {/* Episode Metadata */}
-      <div className="w-64 min-w-0">
+      <div className="audio-meta w-64 min-w-0">
         <div className="text-sm font-semibold text-slate-100 truncate flex items-center gap-1.5">
           <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
           <span>{episode.title}</span>
         </div>
-        <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5 font-mono">
-          <span>{episode.rendered_segments || episode.total_segments} turns</span>
+        <div className="audio-metrics text-xs text-slate-400 flex items-center gap-2 mt-0.5">
+          <span>
+            {episode.rendered_segments || episode.total_segments} turns
+          </span>
           <span>•</span>
           <span className="text-purple-300">
-            {episode.integrated_lufs ? `${episode.integrated_lufs.toFixed(1)} LUFS` : '-16.0 LUFS'}
+            {episode.integrated_lufs != null
+              ? `${episode.integrated_lufs.toFixed(1)} LUFS`
+              : "Unmeasured"}
           </span>
           <span>•</span>
           <span className="text-cyan-300">
-            {episode.true_peak_dbtp ? `${episode.true_peak_dbtp.toFixed(1)} dBTP` : '-1.0 dBTP'}
+            {episode.true_peak_dbtp != null
+              ? `${episode.true_peak_dbtp.toFixed(1)} dBTP`
+              : "Unmeasured"}
           </span>
         </div>
       </div>
@@ -128,9 +145,13 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ episode }) => {
           <button
             onClick={togglePlay}
             className="w-10 h-10 rounded-full bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center transition shadow-lg shadow-purple-600/30 shrink-0"
-            title={isPlaying ? 'Pause' : 'Play'}
+            title={isPlaying ? "Pause" : "Play"}
           >
-            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+            {isPlaying ? (
+              <Pause className="w-5 h-5" />
+            ) : (
+              <Play className="w-5 h-5 ml-0.5" />
+            )}
           </button>
 
           <span className="text-xs font-mono text-slate-400 w-12 text-right">
@@ -141,6 +162,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ episode }) => {
           <div className="flex-1 relative flex items-center">
             <input
               type="range"
+              aria-label="Episode playback position"
               min={0}
               max={duration || episode.duration_seconds || 100}
               value={currentTime}
@@ -156,7 +178,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ episode }) => {
       </div>
 
       {/* Controls & Multi-Format Downloads */}
-      <div className="flex items-center gap-3">
+      <div className="audio-secondary flex items-center gap-3">
         {/* Speed toggle */}
         <button
           onClick={cycleSpeed}
@@ -166,14 +188,22 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ episode }) => {
         </button>
 
         {/* Volume */}
-        <button onClick={toggleMute} className="p-1.5 text-slate-400 hover:text-slate-200">
-          {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+        <button
+          aria-label={isMuted ? "Unmute audio" : "Mute audio"}
+          onClick={toggleMute}
+          className="p-1.5 text-slate-400 hover:text-slate-200"
+        >
+          {isMuted ? (
+            <VolumeX className="w-4 h-4" />
+          ) : (
+            <Volume2 className="w-4 h-4" />
+          )}
         </button>
 
         <div className="h-4 w-px bg-charcoal-700 mx-1" />
 
         {/* Export buttons */}
-        <div className="flex items-center gap-1.5">
+        <div className="audio-downloads flex items-center gap-1.5">
           <a
             href={`/api/podcasts/${episode.id}/download/mp3`}
             download

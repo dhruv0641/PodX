@@ -9,7 +9,8 @@ import {
   FileText,
   Sliders,
   CheckCircle2,
-  Trash2
+  Trash2,
+  Clapperboard
 } from 'lucide-react';
 import { PodcastEpisode } from '../types';
 import { ViewTab } from '../components/Sidebar';
@@ -35,15 +36,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onSelectTab, onPlayEpi
   );
 
   return (
-    <div className="h-full p-8 max-w-6xl mx-auto space-y-6 overflow-hidden flex flex-col">
-      <div className="flex items-center justify-between shrink-0">
+    <div className="h-full p-5 md:p-8 max-w-6xl mx-auto space-y-6 overflow-hidden flex flex-col">
+      <div className="flex flex-wrap gap-4 items-center justify-between shrink-0">
         <div>
           <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
             <History className="w-6 h-6 text-purple-400" />
-            <span>Podcast Archive & History</span>
+            <span>Episodes</span>
           </h2>
           <p className="text-sm text-slate-400 mt-1">
-            Access past generated podcast masters, download multi-format exports, and review loudness telemetry.
+            Open an episode, create a video, or download your audio.
           </p>
         </div>
 
@@ -69,7 +70,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onSelectTab, onPlayEpi
             {filtered.map((ep) => (
               <div
                 key={ep.id}
-                className="p-5 flex items-center justify-between hover:bg-charcoal-850/50 transition gap-4"
+                className="p-5 flex flex-wrap items-center justify-between hover:bg-charcoal-850/50 transition gap-4"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <button
@@ -106,8 +107,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onSelectTab, onPlayEpi
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-charcoal-750 text-xs text-slate-300 font-medium transition"
                   >
                     <Sliders className="w-3.5 h-3.5" />
-                    <span>Open Studio</span>
+                    <span>Edit audio</span>
                   </button>
+
+                  {ep.status === 'completed' && <button className="btn btn-secondary" onClick={() => { onPlayEpisode(ep); onSelectTab('video'); }}><Clapperboard size={15} />Create video</button>}
 
                   <a
                     href={`/api/podcasts/${ep.id}/download/mp3`}

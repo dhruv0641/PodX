@@ -304,19 +304,14 @@ export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpi
       <div className="mx-auto max-w-6xl px-5 py-7 md:px-8 pb-12 space-y-6">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] font-semibold text-purple-300 mb-2">PodX · New episode</div>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-white">Create a two-host podcast</h1>
             <p className="mt-2 text-sm text-slate-400 max-w-2xl">Cast the two voices, paste a complete script, and review exactly which speaker each voice will read.</p>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-slate-400" aria-label="Creation steps">
-            <span className="rounded-full border border-purple-500/40 bg-purple-500/10 px-3 py-1.5 text-purple-200">1 · Voices</span>
-            <ArrowRight className="w-3 h-3" /><span>2 · Script</span><ArrowRight className="w-3 h-3" /><span>3 · Generate</span>
           </div>
         </header>
 
         <section aria-labelledby="cast-heading" className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div><h2 id="cast-heading" className="text-lg font-semibold text-slate-100">01 / Cast your hosts</h2>
+            <div><h2 id="cast-heading" className="text-lg font-semibold text-slate-100">Choose your hosts</h2>
               <p className="text-sm text-slate-400 mt-1">Host 1 uses the left voice. Host 2 uses the right voice. All library voices are available; language matches are listed first.</p></div>
             <label className="text-xs text-slate-400 flex items-center gap-2">Script language
               <select value={language} onChange={event => changeLanguage(event.target.value as PodcastLanguage)}
@@ -332,9 +327,11 @@ export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpi
           {voicesError && <p role="alert" className="text-sm text-rose-300 flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{voicesError}</p>}
         </section>
 
-        <section aria-labelledby="prompt-heading" className="rounded-2xl border border-charcoal-800 bg-charcoal-900/60 p-5 md:p-6">
+        <details className="rounded-xl border border-charcoal-700 bg-charcoal-900/60 p-5">
+          <summary className="cursor-pointer text-sm font-medium text-purple-200">Need a script? Get instructions for ChatGPT</summary>
+        <section aria-labelledby="prompt-heading" className="pt-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div><div className="text-xs uppercase tracking-[0.16em] text-cyan-300 mb-1">Need a script?</div>
+            <div>
               <h2 id="prompt-heading" className="text-lg font-semibold text-slate-100">Get a PodX-ready script from ChatGPT</h2>
               <p className="text-sm text-slate-400 mt-1">Copy this prompt, ask ChatGPT, then paste its finished script below.</p></div>
             <div className="flex gap-2">
@@ -361,9 +358,10 @@ export const NewChatView: React.FC<NewChatViewProps> = ({ onSelectTab, onPlayEpi
           </details>
           {copyError && <p role="alert" className="mt-2 text-xs text-rose-300">{copyError}</p>}
         </section>
+        </details>
 
         <section aria-labelledby="script-heading" className="space-y-4">
-          <div><h2 id="script-heading" className="text-lg font-semibold text-slate-100">02 / Add your script</h2>
+          <div><h2 id="script-heading" className="text-lg font-semibold text-slate-100">Add your script</h2>
             <p className="text-sm text-slate-400 mt-1">Use <span className="font-mono text-slate-200">HOST 1:</span> and <span className="font-mono text-slate-200">HOST 2:</span>, or clearly labelled male and female turns. The mapping below checks the actual text.</p></div>
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_290px] gap-4">
             <div className="rounded-2xl border border-charcoal-700 bg-charcoal-900 overflow-hidden focus-within:border-purple-500/60">
