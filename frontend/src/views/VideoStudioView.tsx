@@ -16,6 +16,19 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { PodcastEpisode } from "../types";
+import {
+  formats,
+  LayerId,
+  Layout,
+  VideoFormat,
+  useLayoutHistory,
+  validLayout,
+} from "../video/layout";
+import {
+  LayoutCanvas,
+  LayoutInspector,
+  LayoutToolbar,
+} from "../video/LayoutEditor";
 
 type Cue = {
   start_time: number;
@@ -180,6 +193,10 @@ export function VideoStudioView({
   active?: boolean;
   episodeRequest?: number;
 }) {
+  const history = useLayoutHistory();
+  const { layout } = history;
+  const [selectedLayer, setSelectedLayer] = useState<LayerId | null>(null);
+  const [snap, setSnap] = useState(true);
   const [episodes, setEpisodes] = useState<PodcastEpisode[]>([]);
   const [selected, setSelected] = useState("");
   const [source, setSource] = useState<Source | null>(null);
@@ -199,6 +216,9 @@ export function VideoStudioView({
   const [error, setError] = useState("");
   const [job, setJob] = useState("");
   const [url, setUrl] = useState("");
+  const [renderedFormat, setRenderedFormat] =
+    useState<VideoFormat>("landscape");
+  const pendingFormat = useRef<VideoFormat>("landscape");
   const [renderKind, setRenderKind] = useState("Preview");
   const [showResult, setShowResult] = useState(false);
   const [time, setTime] = useState(0);
@@ -326,6 +346,7 @@ export function VideoStudioView({
           setMessage(`${renderKind} ready`);
           setBusy("");
           setJob("");
+          setRenderedFormat(pendingFormat.current);
           setShowResult(true);
           audio.current?.pause();
         } else timer = setTimeout(poll, 1500);
@@ -393,7 +414,10 @@ export function VideoStudioView({
       );
     });
   }
-  async function uploadImage(file: File, side: "left" | "right") {
+  async function uploadImage(
+    file: File,
+    side: "left" | "right" | "background",
+  ) {
     await perform("Uploading image", async () => {
       const form = new FormData();
       form.append("image", file);
@@ -401,7 +425,9 @@ export function VideoStudioView({
         method: "POST",
         body: form,
       }).then(readResponse);
-      setImages((previous) => ({ ...previous, [side]: value.image_id }));
+      if (side === "background")
+        changeLayout({ ...layout, background_image: value.image_id });
+      else setImages((previous) => ({ ...previous, [side]: value.image_id }));
     });
   }
   async function transcribe() {
@@ -522,6 +548,7 @@ export function VideoStudioView({
     setBusy("Rendering video");
     setError("");
     setMessage("");
+    pendingFormat.current = layout.format;
     setRenderKind(preview ? "Preview" : "Full episode");
     setShowResult(false);
     try {
@@ -539,6 +566,7 @@ export function VideoStudioView({
           left_image: images.left || null,
           right_image: images.right || null,
           preview,
+          layout,
         }),
       }).then(readResponse);
       setJob(result.job_id);
@@ -549,10 +577,89 @@ export function VideoStudioView({
       setBusy("");
     }
   }
+  function changeLayout(value: Layout) {
+    setShowResult(false);
+    history.commit(value);
+  }
+  function selectLayer(id: LayerId | null) {
+    setSelectedLayer(id);
+    if (id) setTab("design");
+  }
+  useEffect(() => {
+    if (tab === "design" && selectedLayer)
+      document
+        .querySelector(".video-inspector .inspector-content")
+        ?.scrollTo({ top: 0 });
+  }, [selectedLayer, tab]);
+  function saveDesign() {
+    try {
+      localStorage.setItem(
+        "podx-video-design-v1",
+        JSON.stringify({
+          layout,
+          images,
+          background,
+          accent,
+          captionColor,
+          animation,
+        }),
+      );
+      setMessage(
+        "Design saved on this browser. It will load when you reopen Video Studio.",
+      );
+    } catch {
+      setError(
+        "Could not save this design. Browser storage may be full or disabled.",
+      );
+    }
+  }
+  function loadDesign(silent = false) {
+    try {
+      const raw = localStorage.getItem("podx-video-design-v1");
+      if (!raw) {
+        if (!silent)
+          setMessage(
+            "No saved design yet. Arrange the layers, then choose Save design.",
+          );
+        return;
+      }
+      const saved = JSON.parse(raw);
+      const imageId = /^(?:[a-f0-9]{32}|preset-left|preset-right)$/;
+      if (
+        !validLayout(saved.layout) ||
+        ![saved.background, saved.accent, saved.captionColor].every((value) =>
+          /^#[a-f0-9]{6}$/i.test(value),
+        ) ||
+        ![saved.images?.left, saved.images?.right].every(
+          (value) => typeof value === "string" && imageId.test(value),
+        ) ||
+        !["wave", "spectrum", "none"].includes(saved.animation)
+      )
+        throw new Error("invalid");
+      changeLayout(saved.layout);
+      setImages(saved.images);
+      setBackground(saved.background);
+      setAccent(saved.accent);
+      setCaptionColor(saved.captionColor);
+      setAnimation(saved.animation);
+      if (!silent)
+        setMessage(
+          "Saved design loaded. Your audio and captions are unchanged.",
+        );
+    } catch {
+      setError(
+        "The saved design could not be loaded. Save a new design to replace it.",
+      );
+    }
+  }
+  useEffect(() => {
+    loadDesign(true);
+  }, []);
   const currentCue = cues.find(
     (cue) => time >= cue.start_time && time < cue.end_time,
   );
   const edited = cues[selectedCue];
+  const displayFormat = showResult ? renderedFormat : layout.format;
   const tabs = [
     { id: "audio", label: "Audio", icon: Music2 },
     { id: "design", label: "Design", icon: Palette },
@@ -620,10 +727,34 @@ export function VideoStudioView({
         <section className="preview-workspace" aria-label="Video preview">
           <div className="preview-caption">
             <span>{showResult ? "Rendered video" : "Layout preview"}</span>
-            <span>16:9 · 720p · 30 fps</span>
+            <span>
+              {formats[displayFormat].width} × {formats[displayFormat].height} ·
+              30 fps
+            </span>
           </div>
-          <div className="preview-stage">
-            {showResult && url ? (
+          {!showResult && (
+            <LayoutToolbar
+              undo={() => history.undo()}
+              redo={() => history.redo()}
+              canUndo={history.canUndo}
+              canRedo={history.canRedo}
+              snap={snap}
+              setSnap={setSnap}
+              save={saveDesign}
+              load={() => loadDesign()}
+              disabled={!!busy}
+            />
+          )}
+          <div
+            className="preview-stage"
+            style={
+              {
+                "--video-ratio":
+                  formats[displayFormat].width / formats[displayFormat].height,
+              } as React.CSSProperties
+            }
+          >
+            {showResult && url && (
               <video
                 ref={renderVideo}
                 controls
@@ -631,48 +762,33 @@ export function VideoStudioView({
                 className="rendered-video"
                 onPlay={() => audio.current?.pause()}
               />
-            ) : (
-              <div
-                className="video-scene"
-                style={{ backgroundColor: background }}
-              >
-                {(["left", "right"] as const).map((side, index) => (
-                  <React.Fragment key={side}>
-                    <span
-                      className={`scene-label ${side}`}
-                      style={{ color: captionColor }}
-                    >
-                      HOST {index + 1}
-                    </span>
-                    <div
-                      className={`scene-portrait ${side}`}
-                      style={{
-                        borderColor:
-                          currentCue?.speaker === `HOST ${index + 1}`
-                            ? accent
-                            : "#64748b",
-                      }}
-                    >
-                      {images[side] && (
-                        <img
-                          src={`/api/video/image/${images[side]}`}
-                          alt={`Host ${index + 1}`}
-                        />
-                      )}
-                    </div>
-                  </React.Fragment>
-                ))}
-                <Visualizer
-                  audio={audio}
-                  playing={playing}
-                  color={accent}
-                  mode={animation}
-                />
-                <p className="scene-subtitles" style={{ color: captionColor }}>
-                  {currentCue?.text || ""}
-                </p>
-              </div>
             )}
+            <div hidden={showResult && !!url}>
+              <LayoutCanvas
+                layout={layout}
+                selected={selectedLayer}
+                onSelect={selectLayer}
+                onChange={changeLayout}
+                onBegin={history.begin}
+                onUpdate={history.update}
+                disabled={!!busy}
+                snap={snap}
+                background={background}
+                color={captionColor}
+                accent={accent}
+                images={images}
+                caption={currentCue?.text || ""}
+                speaker={currentCue?.speaker}
+                visualizer={
+                  <Visualizer
+                    audio={audio}
+                    playing={playing}
+                    color={accent}
+                    mode={animation}
+                  />
+                }
+              />
+            </div>
           </div>
           <audio
             ref={audio}
@@ -762,7 +878,7 @@ export function VideoStudioView({
           <p className="preview-help">
             {showResult
               ? "Review the rendered video before downloading."
-              : "Play to review timing. Select a caption to jump to its audio."}
+              : "Drag a layer to move it; use its corners to resize. Arrow keys nudge; Shift moves 10 px. Hold Alt to bypass snapping."}
           </p>
         </section>
         <aside className="video-inspector">
@@ -888,10 +1004,17 @@ export function VideoStudioView({
             )}
             {tab === "design" && (
               <fieldset disabled={!!busy}>
+                <LayoutInspector
+                  layout={layout}
+                  selected={selectedLayer}
+                  onSelect={selectLayer}
+                  onChange={changeLayout}
+                  uploadBackground={(file) => uploadImage(file, "background")}
+                />
                 <section className="inspector-section">
                   <h2>Host images</h2>
                   <p className="muted">
-                    Images are cropped to a square in the final video.
+                    Select a photo layer to adjust its crop, size, and position.
                   </p>
                   {(["left", "right"] as const).map((side, index) => (
                     <div className="host-image-control" key={side}>
@@ -1054,8 +1177,14 @@ export function VideoStudioView({
                           {edited.speaker} (assign a host)
                         </option>
                       )}
-                      <option value="HOST 1">Host 1 · Left</option>
-                      <option value="HOST 2">Host 2 · Right</option>
+                      <option value="HOST 1">
+                        Host 1 ·{" "}
+                        {layout.elements.left_name.text || "First voice"}
+                      </option>
+                      <option value="HOST 2">
+                        Host 2 ·{" "}
+                        {layout.elements.right_name.text || "Second voice"}
+                      </option>
                     </select>
                     <div className="caption-timing">
                       <label>

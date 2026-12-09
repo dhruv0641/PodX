@@ -1,5 +1,14 @@
 # PodX Comprehensive Test Report
 
+## Video layout editor check — 9 December 2026
+
+- Python suite: **35 passed** (one dependency deprecation warning). Five new layout tests validate bounds, reject malformed layer orders and image paths, verify layer visibility/order, and decode actual landscape, portrait, and square MP4 files to check image placement, background dimming, resolution, and duration. The right-photo-only input case is covered.
+- Frontend: TypeScript and Vite production build passed.
+- Browser checks: drag, corner resize, keyboard movement, lock/unlock, show/hide, undo/redo, editable host names, background upload, saved-design reload, and all three formats at 1536 × 900, 1280 × 600, and 390 × 844 passed.
+- End-to-end export: uploaded four-second audio and SRT; generated customized previews in all three formats with moved photos, background images, and edited names. Exported `design.json` matches the submitted layout. Switching between rendered video and editing preserves audio playback. Viewing an earlier render retains that render's aspect ratio.
+- Visual inspection: compared canvas and decoded MP4 frames. Corrected libass/CSS font sizing and waveform visibility. Browser and FFmpeg text shaping and audio visualizers remain different implementations; the rendered preview is the final appearance check.
+- Scope: short render and UI regression checks, not a new full-length episode or audio-naturalness evaluation. Existing caption-transcription Windows Application Control limitation is unchanged; episode captions and SRT import are available.
+
 > **Current check (5 December 2026):** 30 Python tests pass and the frontend builds. The supplied script rendered with network sockets blocked using the matching Kokoro v1.0 model and voice bank. A 23:16 full-generation stress run passed its 204-chunk, audio, and memory assertions; its process exited with a temporary SQLite cleanup error. Explicit connection closure and a small cleanup regression test now pass, but the full stress run has not been repeated. A separate 20-minute disk-backed master stress run passed. The new two-host setup has preview and saved-mapping regression tests and was visually checked at wide and narrow desktop sizes. Live hardware polling now avoids a PowerShell subprocess, and GPU and FFmpeg helpers are launched without console windows on Windows. A live segment edit created new segment and master revisions while preserving the previous ones. Injected export and QA failures prevented publication and restored the old segment record. The detailed 12-test table below is historical and does not certify naturalness, ASR, fine-tuning or restart resilience. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 **Execution Date**: 2026-11-24  

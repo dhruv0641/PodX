@@ -1,5 +1,6 @@
 """Local podcast video rendering and caption editing."""
 import json
+import math
 import re
 import subprocess
 import threading
@@ -11,6 +12,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from backend.core.config import settings
+from backend.core.video_layout import VideoLayout
+from backend.core.video_compositor import build_command
 from database.db_manager import db_manager
 
 router = APIRouter(prefix="/api/video", tags=["video"])
@@ -18,6 +21,8 @@ VIDEO_DIR = settings.STORAGE_DIR / "video"
 VIDEO_DIR.mkdir(exist_ok=True)
 jobs = {}
 lock = threading.Lock()
+render_slot = threading.Semaphore(1)
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 class Cue(BaseModel):
@@ -38,6 +43,7 @@ class RenderRequest(BaseModel):
     left_image: str | None = None
     right_image: str | None = None
     preview: bool = False
+    layout: VideoLayout = Field(default_factory=VideoLayout)
 
 
 def source_path(source_id: str) -> Path:
@@ -104,7 +110,7 @@ async def upload_audio(audio: UploadFile = File(...)):
                 target.unlink(missing_ok=True)
                 raise HTTPException(413, "Audio exceeds 500 MB")
             output.write(chunk)
-    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(target)], capture_output=True, text=True)
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(target)], capture_output=True, text=True, creationflags=NO_WINDOW)
     if probe.returncode or not probe.stdout.strip():
         target.unlink(missing_ok=True)
         raise HTTPException(422, "Invalid audio file")
@@ -142,7 +148,7 @@ async def upload_image(image: UploadFile = File(...)):
     if len(data) > 12 * 1024 * 1024:
         raise HTTPException(413, "Image exceeds 12 MB")
     target.write_bytes(data)
-    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", str(target)], capture_output=True, text=True)
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", str(target)], capture_output=True, text=True, creationflags=NO_WINDOW)
     if probe.returncode or not probe.stdout.strip():
         target.unlink(missing_ok=True)
         raise HTTPException(422, "Invalid image")
@@ -161,51 +167,32 @@ def get_image(image_id: str):
     return FileResponse(matches[0])
 
 
+def resolve_image(image_id: str) -> Path:
+    if image_id in {"preset-left", "preset-right"}:
+        path = settings.BASE_DIR / "assets" / f"avatar-{image_id.removeprefix('preset-')}.png"
+        if path.is_file():
+            return path
+    elif re.fullmatch(r"[a-f0-9]{32}", image_id):
+        matches = [p for p in VIDEO_DIR.glob(f"{image_id}.*") if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
+        if matches:
+            return matches[0]
+    raise HTTPException(422, "Selected image is missing. Upload it again or choose a default avatar.")
+
+
 def render(job_id: str, request: RenderRequest):
     folder = VIDEO_DIR / job_id
     folder.mkdir(exist_ok=True)
     try:
-        audio = source_path(request.source_id)
-        background = safe_color(request.background)
-        accent = safe_color(request.accent)
-        caption_color = safe_color(request.caption_color)
-        if request.animation not in {"wave", "spectrum", "none"}:
-            raise ValueError("Unknown animation")
-        ass = folder / "captions.ass"
-        header = f"[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Nirmala UI,46,{ass_color(caption_color)},&H00000000,&H00202020,&H99000000,1,0,0,0,100,100,0,0,1,3,1,2,75,75,50,1\nStyle: Label,Arial,25,{ass_color(caption_color)},&H00000000,&H00202020,&H99000000,1,0,0,0,100,100,0,0,1,2,1,7,0,0,0,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
-        lines = [f"Dialogue: 0,{ass_time(c.start_time)},{ass_time(c.end_time)},Default,,0,0,0,,{ass_escape(c.text)}" for c in request.cues]
-        lines.extend(["Dialogue: 0,0:00:00.00,9:59:59.00,Label,,0,0,0,,{\\pos(95,80)}HOST 1", "Dialogue: 0,0:00:00.00,9:59:59.00,Label,,0,0,0,,{\\pos(825,80)}HOST 2"])
-        ass.write_text(header + "\n".join(lines), encoding="utf-8")
-        (folder / "captions.json").write_text(json.dumps([c.model_dump() for c in request.cues], ensure_ascii=False, indent=2), encoding="utf-8")
-        inputs = ["-f", "lavfi", "-i", f"color=c=0x{background}:s=1280x720:r=30", "-i", str(audio)]
-        filters = ["[0:v]drawbox=x=89:y=94:w=372:h=372:color=0x64748b:t=5,drawbox=x=819:y=94:w=372:h=372:color=0x64748b:t=5[base]"]
-        current = "base"
-        for index, image_id in enumerate((request.left_image, request.right_image)):
-            if image_id:
-                matches = ([settings.BASE_DIR / "assets" / f"avatar-{image_id.removeprefix('preset-')}.png"] if image_id in {"preset-left", "preset-right"} else list(VIDEO_DIR.glob(f"{image_id}.*")) if re.fullmatch(r"[a-f0-9]{32}", image_id) else [])
-                if not matches:
-                    raise ValueError("Selected image is missing")
-                inputs.extend(["-loop", "1", "-i", str(matches[0])])
-                source = index + 2 if index == 0 or not request.left_image else 3
-                filters.append(f"[{source}:v]scale=360:360:force_original_aspect_ratio=increase,crop=360:360,format=rgba[p{index}]")
-                filters.append(f"[{current}][p{index}]overlay={95 if index == 0 else 825}:100:shortest=1[v{index}]")
-                current = f"v{index}"
-        for index, side in enumerate(("HOST 1", "HOST 2")):
-            intervals = [f"between(t\\,{c.start_time}\\,{c.end_time})" for c in request.cues if c.speaker == side]
-            if intervals:
-                filters.append(f"[{current}]drawbox=x={89 if index == 0 else 819}:y=94:w=372:h=372:color=0x{accent}:t=6:enable='{'+'.join(intervals)}'[lit{index}]")
-                current = f"lit{index}"
-        if request.animation != "none":
-            visual = "showwaves=s=440x110:mode=cline:colors=0x" + accent if request.animation == "wave" else "showspectrum=s=440x110:mode=combined:color=intensity"
-            filters.append(f"[1:a]{visual},format=rgba[wave]")
-            filters.append(f"[{current}][wave]overlay=420:360:shortest=1[visual]")
-            current = "visual"
-        escaped = ass.as_posix().replace(":", "\\:")
-        filters.append(f"[{current}]subtitles='{escaped}'[out]")
-        command = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filters), "-map", "[out]", "-map", "1:a:0", "-t", "12" if request.preview else "999999", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(folder / "video.mp4")]
-        result = subprocess.run(command, capture_output=True, text=True)
-        if result.returncode:
-            raise RuntimeError(result.stderr[-1400:])
+        with render_slot:
+            audio = source_path(request.source_id)
+            probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(audio)], capture_output=True, text=True, creationflags=NO_WINDOW)
+            duration = float(probe.stdout.strip())
+            if probe.returncode or not math.isfinite(duration) or duration <= 0:
+                raise ValueError("Could not read audio duration")
+            command = build_command(request, audio, folder, resolve_image, duration)
+            result = subprocess.run(command, cwd=folder, capture_output=True, text=True, creationflags=NO_WINDOW)
+            if result.returncode:
+                raise RuntimeError(result.stderr[-1400:])
         with lock:
             jobs[job_id] = {"status": "completed", "url": f"/api/video/jobs/{job_id}/download"}
     except Exception as exc:
@@ -220,6 +207,11 @@ def start_render(request: RenderRequest, background_tasks: BackgroundTasks):
         safe_color(color)
     if any(c.end_time <= c.start_time for c in request.cues):
         raise HTTPException(422, "Caption end must follow start")
+    if request.animation not in {"wave", "spectrum", "none"}:
+        raise HTTPException(422, "Unknown animation")
+    for image_id in (request.left_image, request.right_image, request.layout.background_image):
+        if image_id:
+            resolve_image(image_id)
     job_id = uuid.uuid4().hex
     with lock:
         jobs[job_id] = {"status": "rendering"}

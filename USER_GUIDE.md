@@ -71,3 +71,19 @@ In the persistent bottom player dock or in **Podcast History**:
 - Click **MP3** to download the 320 kbps broadcast master.
 - Click **WAV** to download the 24-bit PCM studio master.
 - Click **SRT** or **VTT** to download subtitle files with millisecond speaker timestamps.
+
+## 7. Arranging a Video
+
+Open **Video Studio** and choose an episode or upload audio. Episode captions load automatically; you can also import an SRT.
+
+1. Open **Design → Video format** and choose landscape (1280 × 720), portrait (720 × 1280), or square (1080 × 1080). Changing format applies a suitable arrangement; **Undo layout** restores the previous layout.
+2. Click a host photo, name, caption area, or audio visualizer on the preview. Drag to move it and drag a corner to resize. The same caption area is used for every caption. Resize the area or reduce its font size when a long caption does not fit.
+3. Use the selected layer's X, Y, width, and height fields for precise placement. Values are percentages of the video frame. Alignment buttons position the layer at the frame's edges or center. Arrow keys move one output pixel; Shift + arrow moves ten. **Snap** aligns with frame edges, the center, and other visible layers; hold Alt while dragging to bypass snapping.
+4. In **Layers**, hide or lock items and change which layers appear in front. Locked items cannot be dragged, resized, or edited. Format changes apply a new arrangement to all layers, including locked ones. Reset positions changes only unlocked layers. Host identity stays attached to its photo and name even when moved to the other side.
+5. Edit **Display name** for each name layer. Select a photo to choose **Fill frame (crop)** or **Fit whole image**, and use the focus sliders to adjust its framing. Upload your photos under **Host images**.
+6. Under **Background image**, upload PNG, JPG, or WebP (up to 12 MB). Choose fill or fit, adjust horizontal/vertical position, and darken the image to improve readability. Removing it restores the background color.
+7. **Undo layout / Redo layout** covers positions, names, sizing, visibility, order, and background framing. Color, host-image replacement, audio, and caption-text edits are separate controls.
+8. Click **Save design** above the preview to save one reusable preset in this browser. It includes layout, images, colors, and visualizer mode, and loads when you reopen Video Studio. **Load saved design** restores it without replacing audio or caption text. Uploaded images must remain in PodX's local storage. Clearing browser data removes the preset.
+9. Choose **Render preview** to inspect up to twelve seconds, then **Export MP4** for the complete audio. The export uses your layer positions, visibility, order, and framing. Text wrapping and waveform details can differ slightly between browser and video rendering, so review the rendered preview before publishing.
+
+The layout editor and FFmpeg export run locally. No new paid service or model is required. Undo history is limited to fifty layout changes and lasts for the current studio session.
