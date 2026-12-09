@@ -679,6 +679,10 @@ textarea.field {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  container-type: size;
+}
+.preview-workspace > * {
+  flex-shrink: 0;
 }
 .preview-caption {
   display: flex;
@@ -698,7 +702,10 @@ textarea.field {
   padding: 16px;
   border: 1px solid #2b333f;
   border-radius: 10px;
-  min-height: 0;
+  /* Reserve room for playback and metadata before fitting the 16:9 canvas. */
+  width: min(100%, calc((100cqh - 230px) * 16 / 9));
+  min-width: min(100%, 280px);
+  align-self: center;
   margin-top: auto;
 }
 .video-scene {
@@ -1191,9 +1198,11 @@ textarea.field {
   }
   .preview-workspace {
     overflow: visible;
+    container-type: normal;
   }
   .preview-stage {
     margin-top: 0;
+    width: 100%;
   }
   .preview-help {
     margin: 10px 0;
